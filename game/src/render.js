@@ -10,6 +10,38 @@ import { PHASE } from './world.js';
 export const SCREEN_W = STAGE.width;
 export const SCREEN_H = STAGE.height;
 
+// Original painted art assets (this build's experiment): a stage
+// painting plus per-fighter pose sprites, made for this game and
+// keyed to transparency. Until an image has loaded, the vector
+// drawing below stays as the fallback, so the game never breaks.
+const ART = { stage: null, akae: {}, goro: {} };
+if (typeof Image !== 'undefined') {
+  const load = (src) => { const im = new Image(); im.src = src; return im; };
+  ART.stage = load('assets/stage.jpg');
+  for (const id of ['akae', 'goro']) for (const pose of ['idle', 'strike', 'hit', 'ko']) ART[id][pose] = load(`assets/${id}-${pose}.png`);
+}
+const artReady = (im) => !!(im && im.complete && im.naturalWidth > 0);
+const ART_FACES = { akae: 1, goro: -1 }; // the way each sprite was painted facing
+
+function drawSpriteFighter(ctx, f, spr, poseName, P) {
+  const { groundY, h, dir, flash, lunge, dip } = P;
+  ctx.save();
+  if (flash) ctx.filter = 'brightness(2.4) saturate(0.25)';
+  if (poseName === 'ko') {
+    const sw = h * 1.3, sh = sw * spr.naturalHeight / spr.naturalWidth;
+    ctx.translate(f.x, groundY + 8);
+    if (dir < 0) ctx.scale(-1, 1);
+    ctx.drawImage(spr, -sw / 2, -sh, sw, sh);
+  } else {
+    const bob = f.state === 'walk' ? Math.sin(f.walkPhase) * 3 : 0;
+    const sh = h * 1.05, sw = sh * spr.naturalWidth / spr.naturalHeight;
+    ctx.translate(f.x + lunge, groundY + dip + bob);
+    if (dir !== ART_FACES[f.def.id]) ctx.scale(-1, 1);
+    ctx.drawImage(spr, -sw / 2, -sh, sw, sh);
+  }
+  ctx.restore();
+}
+
 function rr(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
 
 function drawSky(ctx, world) {
@@ -131,6 +163,21 @@ function drawFighter(ctx, f) {
   const flash = f.flash > 0;
   // Shadow.
   ctx.fillStyle = 'rgba(10,5,15,0.42)'; ctx.beginPath(); ctx.ellipse(cx, STAGE.floorY + 9, f.def.width * 1.05, 12, 0, 0, 6.29); ctx.fill();
+  // Painted-sprite path (the art-assets build): pick the pose that
+  // matches the fighter's state right now; the strike pose takes
+  // over once the swing is committed, the idle pose covers windup.
+  {
+    let wind = 0;
+    if (f.state === 'attack' && f.attack) { const a = f.attack; wind = a.elapsed < a.startup ? -0.55 : 1; }
+    const poseName = f.state === 'ko' ? 'ko' : f.state === 'hit' ? 'hit' : (f.state === 'attack' && f.attack && wind > -0.2) ? 'strike' : 'idle';
+    const spr = ART[f.def.id] && ART[f.def.id][poseName];
+    if (artReady(spr)) {
+      const lunge = poseName === 'strike' ? dir * 22 : 0, dip = poseName === 'strike' ? h * 0.022 : 0;
+      drawSpriteFighter(ctx, f, spr, poseName, { groundY, h, dir, flash, lunge, dip });
+      if (f.blocking) { ctx.strokeStyle = 'rgba(140,220,255,0.95)'; ctx.lineWidth = 7; ctx.beginPath(); ctx.arc(cx + dir * f.def.width * 0.75, groundY - h * 0.52, h * 0.3, -1.2, 1.2); ctx.stroke(); }
+      return;
+    }
+  }
   if (f.state === 'ko') {
     // Down for the count: body flat on the stones, head to one side.
     ctx.fillStyle = flash ? '#fff' : c.main; rr(ctx, cx - h * 0.3, groundY - 40, h * 0.5, 36, 15); ctx.fill();
@@ -549,7 +596,8 @@ function bigText(ctx, text, y, size, colour) {
 export function draw(ctx, world) {
   ctx.save();
   if (world.shake > 0) ctx.translate((world.rng() - 0.5) * world.shake, (world.rng() - 0.5) * world.shake);
-  drawSky(ctx, world); drawShrine(ctx, world);
+  if (artReady(ART.stage)) ctx.drawImage(ART.stage, 0, 0, STAGE.width, STAGE.height);
+  else { drawSky(ctx, world); drawShrine(ctx, world); }
   // Fighters sorted so the jumping one does not clip oddly.
   for (const f of [...world.fighters].sort((p, q) => p.y - q.y)) drawFighter(ctx, f);
   // Swing arcs are drawn over both bodies so a hit reads on top.
