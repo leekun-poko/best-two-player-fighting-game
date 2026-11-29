@@ -254,17 +254,63 @@ function drawSlash(ctx, shX, shY, f, dir) {
 
 function drawProjectiles(ctx, world) {
   for (const pr of world.projectiles) {
-    // A travelling mound of split earth: a tall glowing crest with rock
-    // spikes, big enough to read as a threat from across the stage.
-    ctx.fillStyle = '#ffb347'; ctx.beginPath(); ctx.moveTo(pr.x - 84, STAGE.floorY);
-    ctx.quadraticCurveTo(pr.x - 26, STAGE.floorY - 168, pr.x + 12, STAGE.floorY - 134);
-    ctx.quadraticCurveTo(pr.x + 48, STAGE.floorY - 96, pr.x + 80, STAGE.floorY); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = '#ffe1a8'; ctx.beginPath(); ctx.moveTo(pr.x - 48, STAGE.floorY);
-    ctx.quadraticCurveTo(pr.x - 8, STAGE.floorY - 104, pr.x + 30, STAGE.floorY); ctx.fill();
-    ctx.fillStyle = '#7a4a21';
-    for (const [ox, top] of [[-56, 84], [-18, 118], [22, 92], [52, 60]]) { ctx.beginPath(); ctx.moveTo(pr.x + ox, STAGE.floorY - 34); ctx.lineTo(pr.x + ox + 12, STAGE.floorY - top); ctx.lineTo(pr.x + ox + 24, STAGE.floorY - 30); ctx.fill(); }
-    ctx.fillStyle = 'rgba(255,179,71,0.5)';
-    for (const ox of [-70, -30, 40, 66]) { ctx.beginPath(); ctx.arc(pr.x + ox, STAGE.floorY - 12, 7, 0, 6.29); ctx.fill(); } // dust at the base
+    // Earthsplit Wave as water, not earth: a wall of shrine-spring
+    // water rearing up with a curling crest, foam, spray thrown ahead
+    // of it, and flow lines that show which way it is travelling.
+    const dir = pr.vx >= 0 ? 1 : -1;
+    const base = STAGE.floorY, H = 168, Wd = 156;
+    const bx = pr.x - dir * Wd * 0.5;   // trailing edge
+    const fx = pr.x + dir * Wd * 0.5;   // leading face at the base
+    const lipX = pr.x + dir * Wd * 0.78; // the crest lip, thrown forward
+    // Body: a wide wall of water. The back rises in an S, the crest
+    // breaks forward into a lip, and the face scoops hollow under it.
+    const grad = ctx.createLinearGradient(0, base - H, 0, base);
+    grad.addColorStop(0, '#8fd8ff'); grad.addColorStop(0.4, '#2f9be0'); grad.addColorStop(1, '#155a9e');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.moveTo(bx, base);
+    ctx.quadraticCurveTo(bx + dir * 10, base - H * 0.66, pr.x - dir * Wd * 0.18, base - H * 0.9);
+    ctx.quadraticCurveTo(pr.x + dir * Wd * 0.1, base - H * 1.04, pr.x + dir * Wd * 0.42, base - H * 0.99); // crest top
+    ctx.quadraticCurveTo(lipX, base - H * 0.94, lipX, base - H * 0.74); // lip tip
+    ctx.quadraticCurveTo(lipX - dir * 8, base - H * 0.6, pr.x + dir * Wd * 0.4, base - H * 0.58); // under the lip
+    ctx.quadraticCurveTo(pr.x + dir * Wd * 0.18, base - H * 0.34, fx, base); // scooped face
+    ctx.closePath(); ctx.fill();
+    // Shadowed hollow under the curl.
+    ctx.fillStyle = 'rgba(10,60,110,0.35)';
+    ctx.beginPath();
+    ctx.moveTo(pr.x + dir * Wd * 0.4, base - H * 0.58);
+    ctx.quadraticCurveTo(lipX - dir * 8, base - H * 0.6, lipX, base - H * 0.74);
+    ctx.quadraticCurveTo(pr.x + dir * Wd * 0.52, base - H * 0.52, pr.x + dir * Wd * 0.3, base - H * 0.36);
+    ctx.quadraticCurveTo(pr.x + dir * Wd * 0.24, base - H * 0.48, pr.x + dir * Wd * 0.4, base - H * 0.58);
+    ctx.closePath(); ctx.fill();
+    // Flow lines running with the travel direction.
+    ctx.strokeStyle = 'rgba(230,250,255,0.5)'; ctx.lineWidth = 4.5; ctx.lineCap = 'round';
+    for (const [fy, len] of [[0.28, 0.52], [0.5, 0.6], [0.7, 0.44]]) {
+      ctx.beginPath();
+      ctx.moveTo(pr.x - dir * Wd * len * 0.5, base - H * fy);
+      ctx.quadraticCurveTo(pr.x, base - H * (fy + 0.06), pr.x + dir * Wd * len * 0.5, base - H * (fy - 0.02));
+      ctx.stroke();
+    }
+    // Foam: a bright cap over the crest and around the lip.
+    ctx.strokeStyle = 'rgba(255,255,255,0.95)'; ctx.lineWidth = 10;
+    ctx.beginPath();
+    ctx.moveTo(pr.x - dir * Wd * 0.16, base - H * 0.91);
+    ctx.quadraticCurveTo(pr.x + dir * Wd * 0.1, base - H * 1.05, pr.x + dir * Wd * 0.42, base - H * 1.0);
+    ctx.quadraticCurveTo(lipX, base - H * 0.95, lipX, base - H * 0.74);
+    ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    for (const [ox, oy, r] of [[0.1, 1.0, 8.5], [0.34, 1.02, 7], [0.55, 0.97, 7.5], [0.74, 0.86, 6], [0.78, 0.72, 5], [-0.08, 0.95, 6]]) {
+      ctx.beginPath(); ctx.arc(pr.x + dir * Wd * ox, base - H * oy, r, 0, 6.29); ctx.fill();
+    }
+    // Spray thrown ahead of the crest, in the travel direction.
+    for (const [ox, oy, r] of [[0.92, 0.92, 5], [1.06, 0.82, 4], [1.16, 0.68, 3.2], [0.98, 1.04, 3.6], [1.24, 0.56, 2.6], [0.84, 1.08, 3]]) {
+      ctx.globalAlpha = 0.9; ctx.beginPath(); ctx.arc(pr.x + dir * Wd * ox, base - H * oy, r, 0, 6.29); ctx.fill(); ctx.globalAlpha = 1;
+    }
+    // Foam churn at the base, trailing behind.
+    ctx.fillStyle = 'rgba(240,252,255,0.85)';
+    for (const [ox, r] of [[-0.44, 7.5], [-0.24, 5.5], [0.0, 7], [0.24, 5.5], [0.46, 6.5], [-0.6, 5], [0.62, 4.5]]) {
+      ctx.beginPath(); ctx.arc(pr.x + dir * Wd * ox, base - 6, r, 0, 6.29); ctx.fill();
+    }
   }
   for (const p of world.particles) { ctx.globalAlpha = Math.max(0, p.life / p.max); ctx.fillStyle = p.colour; ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, 6.29); ctx.fill(); ctx.globalAlpha = 1; }
 }
