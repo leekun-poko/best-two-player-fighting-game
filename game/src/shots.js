@@ -14,7 +14,7 @@ export function stageShot(world, name) {
     a.x = 470; b.x = 640; a.hp = 78; b.hp = 64; a.meter = 62; b.meter = 35;
     a.state = 'attack'; a.attack = { kind: 'heavy', ...a.def.moves.heavy, elapsed: 0.24, isLive: true };
     b.state = 'hit'; b.flash = 0;
-    world.lastHit = { text: 'Crimson Arc', x: 650, y: 330, life: 0.9, blocked: false };
+    world.lastHit = { text: 'Crimson Arc', x: 560, y: 248, life: 0.9, blocked: false };
     for (let i = 0; i < 16; i++) world.particles.push({ x: 610, y: 400, vx: (world.rng() - 0.3) * 320, vy: -world.rng() * 240, life: 0.5, max: 0.6, size: 4.5, colour: '#ffd166' });
     return;
   }
@@ -26,7 +26,7 @@ export function stageShot(world, name) {
     a.facing = -1; b.facing = 1;
     b.state = 'attack'; b.attack = { kind: 'special', ...b.def.moves.special, elapsed: 0.26, isLive: true };
     world.projectiles.push({ x: 620, y: STAGE.floorY, vx: 430, owner: b, damage: 15, life: 1.4, kind: 'wave' });
-    world.lastHit = { text: 'Earthsplit Wave', x: 620, y: 330, life: 0.9, blocked: false };
+    world.lastHit = { text: 'Earthsplit Wave', x: 620, y: 248, life: 0.9, blocked: false };
     return;
   }
   if (name === 'finale') {
@@ -37,7 +37,10 @@ export function stageShot(world, name) {
     world.timer = 0; world.roundNumber = 3;
     return;
   }
-  // title (default)
+  // title (default): the fighters stand out at the edges, framing the
+  // menu in the middle, so each reads as a presenting opponent rather
+  // than as decoration behind the text.
   world.phase = PHASE.TITLE;
-  world.fighters[0].x = 430; world.fighters[1].x = 850;
+  world.fighters[0].x = 228; world.fighters[1].x = 1052;
+  world.fighters[0].facing = 1; world.fighters[1].facing = -1;
 }

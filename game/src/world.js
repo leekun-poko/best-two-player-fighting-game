@@ -75,7 +75,9 @@ function applyHit(world, attacker, defender, move, audio) {
   defender.vx = attacker.facing * move.push / defender.def.weight;
   if (!blocking) { defender.state = defender.hp <= 0 ? 'ko' : 'hit'; defender.stateTime = 0; if (defender.hp <= 0) defender.vy = -320; }
   spawnHit(world, defender.x - attacker.facing * defender.def.width * 0.4, STAGE.floorY - defender.def.height * 0.62, move.damage >= 14);
-  world.lastHit = { text: move.name, x: defender.x, y: STAGE.floorY - defender.def.height - 34, life: 0.9, blocked: blocking };
+  // The move-name label floats well clear of the defender's head, so
+  // it never sits on a face or a mask in real play either.
+  world.lastHit = { text: move.name, x: defender.x, y: STAGE.floorY - defender.def.height - 78, life: 0.9, blocked: blocking };
   if (audio) blocking ? audio.block() : audio.hit();
 }
 

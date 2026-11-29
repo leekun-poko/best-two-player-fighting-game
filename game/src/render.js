@@ -190,9 +190,27 @@ function drawAkae(ctx, f, P) {
   ctx.strokeStyle = 'rgba(120,130,190,0.65)'; ctx.lineWidth = 3;
   ctx.beginPath(); ctx.moveTo(cx + lean - dir * 4, headY - 14); ctx.quadraticCurveTo(cx - dir * h * 0.14, groundY - h * 0.66, cx - dir * h * 0.13 - swing * 0.3, groundY - h * 0.36); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(cx + lean + dir * 3, headY - 18); ctx.quadraticCurveTo(cx - dir * h * 0.08, groundY - h * 0.7, cx - dir * h * 0.06, groundY - h * 0.42); ctx.stroke();
+  if (!flash) { // a second, finer layer of strands: dark separations, then warm dusk rim light on the outer edge
+    ctx.strokeStyle = 'rgba(8,6,10,0.55)'; ctx.lineWidth = 2;
+    for (const off of [-0.17, -0.11, -0.045]) { ctx.beginPath(); ctx.moveTo(cx + lean + dir * h * off * 0.4, headY - 10); ctx.quadraticCurveTo(cx + dir * h * off, groundY - h * 0.64, cx + dir * h * off * 0.92 - swing * 0.3, groundY - h * 0.34); ctx.stroke(); }
+    ctx.strokeStyle = 'rgba(255,166,120,0.6)'; ctx.lineWidth = 2.6;
+    ctx.beginPath(); ctx.moveTo(cx + lean - dir * 7, headY - 16); ctx.quadraticCurveTo(cx - dir * h * 0.23, groundY - h * 0.6, cx - dir * h * 0.17 - swing * 0.4, groundY - h * 0.31); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx + lean + dir * h * 0.07, headY - 12); ctx.quadraticCurveTo(cx + dir * h * 0.1, headY + h * 0.05, cx + dir * h * 0.06, headY + h * 0.12); ctx.stroke(); // a front strand over the shoulder
+    // Ribbon tails flowing with the back hair.
+    ctx.strokeStyle = accent; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.moveTo(cx + lean - dir * 16, headY - h * 0.07); ctx.quadraticCurveTo(cx - dir * h * 0.16, headY + h * 0.02, cx - dir * h * 0.2 - swing * 0.3, headY + h * 0.1); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx + lean - dir * 20, headY - h * 0.05); ctx.quadraticCurveTo(cx - dir * h * 0.13, headY + h * 0.05, cx - dir * h * 0.15 - swing * 0.3, headY + h * 0.13); ctx.stroke();
+  }
   ctx.fillStyle = accent; ctx.beginPath(); ctx.moveTo(cx + lean - dir * 2, headY - h * 0.085); ctx.lineTo(cx + lean - dir * 20, headY - h * 0.13); ctx.lineTo(cx + lean - dir * 14, headY - h * 0.06); ctx.lineTo(cx + lean - dir * 26, headY - h * 0.045); ctx.closePath(); ctx.fill(); // ribbon bow
-  if (!flash) { ctx.fillStyle = 'rgba(160,90,80,0.22)'; ctx.beginPath(); ctx.arc(cx + lean - dir * h * 0.035, headY + 3, h * 0.062, 0, 6.29); ctx.fill(); } // cheek shade
+  if (!flash) { // face shading: a soft shadow down the far side of the face, a warm cheek, and shade under the chin
+    ctx.fillStyle = 'rgba(160,90,80,0.22)'; ctx.beginPath(); ctx.arc(cx + lean - dir * h * 0.035, headY + 3, h * 0.062, 0, 6.29); ctx.fill();
+    ctx.fillStyle = 'rgba(120,70,80,0.28)'; ctx.beginPath(); ctx.ellipse(cx + lean - dir * h * 0.045, headY + 2, h * 0.038, h * 0.07, 0, 0, 6.29); ctx.fill();
+    ctx.fillStyle = 'rgba(255,170,140,0.35)'; ctx.beginPath(); ctx.arc(cx + lean + dir * h * 0.045, headY + h * 0.018, h * 0.028, 0, 6.29); ctx.fill(); // cheek lit by the dusk
+    ctx.fillStyle = 'rgba(120,70,60,0.3)'; ctx.beginPath(); ctx.ellipse(cx + lean + dir * h * 0.01, headY + h * 0.07, h * 0.04, h * 0.016, 0, 0, 6.29); ctx.fill(); // under the chin
+    ctx.strokeStyle = 'rgba(150,90,80,0.6)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(cx + lean + dir * h * 0.055, headY + h * 0.01); ctx.lineTo(cx + lean + dir * h * 0.048, headY + h * 0.032); ctx.stroke(); // nose line
+  }
   drawFace(ctx, f, cx + lean + dir * h * 0.03, headY + 2, h * 0.032, dir);
+  if (!flash) { ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.beginPath(); ctx.arc(cx + lean + dir * h * 0.045, headY, 1.8, 0, 6.29); ctx.fill(); ctx.beginPath(); ctx.arc(cx + lean + dir * h * 0.085, headY, 1.8, 0, 6.29); ctx.fill(); } // eye highlights
   // Arms and katana.
   let handX = shX + dir * h * 0.16, handY = shY + h * 0.13;
   if (attacking) { handX = shX + dir * (h * 0.14 + wind * f.attack.range * 0.55); handY = shY + (f.attack.kind === 'heavy' ? -wind * h * 0.06 : h * 0.05); }
@@ -439,7 +457,7 @@ function drawHUD(ctx, world) {
   ctx.fillText(String(Math.max(0, Math.ceil(world.timer))), 640, 103);
   ctx.font = '800 19px system-ui, sans-serif'; ctx.fillStyle = '#ffe9bd';
   ctx.fillText('ROUND ' + world.roundNumber, 640, 152);
-  if (world.lastHit) { ctx.globalAlpha = Math.min(1, world.lastHit.life * 2); ctx.font = '900 25px system-ui, sans-serif'; ctx.fillStyle = world.lastHit.blocked ? '#9adcff' : '#ffd166'; ctx.fillText((world.lastHit.blocked ? 'BLOCKED · ' : '') + world.lastHit.text + '!', world.lastHit.x, world.lastHit.y); ctx.globalAlpha = 1; }
+  if (world.lastHit) { ctx.globalAlpha = Math.min(1, world.lastHit.life * 2); ctx.font = '900 25px system-ui, sans-serif'; ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(10,4,14,0.8)'; const hitText = (world.lastHit.blocked ? 'BLOCKED · ' : '') + world.lastHit.text + '!'; ctx.strokeText(hitText, world.lastHit.x, world.lastHit.y); ctx.fillStyle = world.lastHit.blocked ? '#9adcff' : '#ffd166'; ctx.fillText(hitText, world.lastHit.x, world.lastHit.y); ctx.globalAlpha = 1; }
 }
 
 function bigText(ctx, text, y, size, colour) {
@@ -459,17 +477,23 @@ export function draw(ctx, world) {
   ctx.restore();
   if (world.phase !== PHASE.TITLE) drawHUD(ctx, world);
   if (world.phase === PHASE.TITLE) {
-    ctx.fillStyle = 'rgba(10,6,20,0.38)'; ctx.fillRect(0, 0, STAGE.width, STAGE.height);
-    bigText(ctx, 'SHRINEFALL', 238, 104, '#fff3d6'); bigText(ctx, 'DUEL', 330, 104, '#ff5d6c');
-    ctx.font = '700 27px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#ffe9bd';
-    ctx.fillText('Two fighters. One shrine at dusk. First to take two rounds.', 640, 404);
-    ctx.font = '800 25px system-ui, sans-serif'; ctx.fillStyle = '#fff';
-    ctx.fillText('Press  1  for one player vs the shrine guardian AI', 640, 486);
-    ctx.fillText('Press  2  for two players on one keyboard', 640, 528);
-    ctx.font = '600 20px system-ui, sans-serif'; ctx.fillStyle = '#d9d2e8';
-    ctx.fillText('P1  A/D move · W jump · S guard · F light · G heavy · H special', 640, 592);
-    ctx.fillText('P2  ←/→ move · ↑ jump · ↓ guard · K light · L heavy · ; special', 640, 624);
-    ctx.fillText('Specials cost half the blue spirit meter. Blocking blunts almost everything.', 640, 656);
+    // The fighters stand at the edges (see the title scene) and the
+    // words live in their own panel between them, so no line of text
+    // ever crosses a body, a face or a weapon.
+    ctx.fillStyle = 'rgba(10,6,20,0.32)'; ctx.fillRect(0, 0, STAGE.width, STAGE.height);
+    bigText(ctx, 'SHRINEFALL', 218, 100, '#fff3d6'); bigText(ctx, 'DUEL', 306, 100, '#ff5d6c');
+    ctx.font = '700 25px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#ffe9bd';
+    ctx.fillText('Two fighters. One shrine at dusk. First to take two rounds.', 640, 382);
+    ctx.fillStyle = 'rgba(10,6,20,0.62)'; rr(ctx, 368, 416, 544, 252, 16); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,233,189,0.35)'; ctx.lineWidth = 2; rr(ctx, 368, 416, 544, 252, 16); ctx.stroke();
+    ctx.font = '800 23px system-ui, sans-serif'; ctx.fillStyle = '#fff';
+    ctx.fillText('Press 1 - one player vs the guardian AI', 640, 458);
+    ctx.fillText('Press 2 - two players, one keyboard', 640, 496);
+    ctx.font = '600 19px system-ui, sans-serif'; ctx.fillStyle = '#d9d2e8';
+    ctx.fillText('P1: A/D move, W jump, S guard', 640, 548);
+    ctx.fillText('P1 attacks: F light, G heavy, H special', 640, 576);
+    ctx.fillText('P2: Arrow keys to move, Up jump, Down guard', 640, 612);
+    ctx.fillText('P2 attacks: K light, L heavy, ; special', 640, 640);
   }
   if (world.phase === PHASE.INTRO) bigText(ctx, world.banner, 300, 84, '#fff3d6');
   if (world.phase === PHASE.FIGHT && world.phaseTime < 0.7) bigText(ctx, 'FIGHT!', 300, 84, '#ffd166');
