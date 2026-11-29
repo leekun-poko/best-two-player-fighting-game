@@ -719,24 +719,62 @@ function drawHUD(ctx, world) {
   for (const [f, x, flip] of [[a, 566, false], [b, 682, true]]) {
     for (let i = 0; i < ROUND.winsNeeded; i++) { ctx.beginPath(); ctx.arc(x + (flip ? -i * 30 : i * 30), 52, 10, 0, 6.29); ctx.fillStyle = i < f.wins ? '#ffd166' : 'rgba(255,255,255,0.25)'; ctx.fill(); }
   }
-  // The timer hangs on an ema — a wooden shrine plaque with a peaked
-  // top and a red cord — instead of a plain black box. The number
-  // keeps its size and contrast, so it still reads at a glance.
+  // The timer hangs on an ema — a wooden shrine plaque built to the
+  // painted stage's texture: a soft drop shadow, layered wood with
+  // wavy grain and a knot, a carved double frame, brass nails, and
+  // a thick hanging cord with a knot. The number keeps its size and
+  // contrast, so it still reads at a glance.
   {
-    const wood = ctx.createLinearGradient(0, 62, 0, 132);
-    wood.addColorStop(0, '#b07c3f'); wood.addColorStop(1, '#7c4f22');
-    ctx.fillStyle = wood;
+    const plaque = () => {
+      ctx.beginPath();
+      ctx.moveTo(640, 60); ctx.lineTo(688, 84); ctx.lineTo(688, 122); ctx.quadraticCurveTo(688, 132, 678, 132);
+      ctx.lineTo(602, 132); ctx.quadraticCurveTo(592, 132, 592, 122); ctx.lineTo(592, 84); ctx.closePath();
+    };
+    // Body with a real drop shadow thrown onto the scene.
+    ctx.save();
+    ctx.shadowColor = 'rgba(16,6,2,0.5)'; ctx.shadowBlur = 9; ctx.shadowOffsetY = 5;
+    const wood = ctx.createLinearGradient(0, 60, 0, 132);
+    wood.addColorStop(0, '#c08a48'); wood.addColorStop(0.45, '#a06c30'); wood.addColorStop(1, '#744a1e');
+    ctx.fillStyle = wood; plaque(); ctx.fill();
+    ctx.restore();
+    // A soft sheen across the top of the wood.
+    const sheen = ctx.createRadialGradient(640, 66, 6, 640, 66, 90);
+    sheen.addColorStop(0, 'rgba(255,226,170,0.28)'); sheen.addColorStop(1, 'rgba(255,226,170,0)');
+    ctx.fillStyle = sheen; plaque(); ctx.fill();
+    // Wavy grain lines and one knot, in the wood's own tones.
+    for (const [gy, amp, al, lw, col] of [[92, 2.2, 0.4, 1.8, '93,58,26'], [103, 1.6, 0.3, 1.4, '70,42,16'], [112, 2.6, 0.38, 1.7, '93,58,26'], [121, 1.4, 0.26, 1.3, '70,42,16'], [97, 1.2, 0.22, 2.4, '232,190,120']]) {
+      ctx.strokeStyle = `rgba(${col},${al})`; ctx.lineWidth = lw;
+      ctx.beginPath(); ctx.moveTo(600, gy);
+      ctx.quadraticCurveTo(624, gy - amp, 640, gy); ctx.quadraticCurveTo(656, gy + amp, 680, gy); ctx.stroke();
+    }
+    ctx.strokeStyle = 'rgba(70,42,16,0.5)'; ctx.lineWidth = 1.3;
+    ctx.beginPath(); ctx.ellipse(618, 108, 4.6, 3, 0.3, 0, 6.29); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(618, 108, 2.2, 1.4, 0.3, 0, 6.29); ctx.stroke();
+    // Carved frame: a dark groove with a lit inner edge, then the rim.
+    ctx.strokeStyle = 'rgba(56,30,8,0.85)'; ctx.lineWidth = 2.6;
     ctx.beginPath();
-    ctx.moveTo(640, 60); ctx.lineTo(688, 84); ctx.lineTo(688, 122); ctx.quadraticCurveTo(688, 132, 678, 132);
-    ctx.lineTo(602, 132); ctx.quadraticCurveTo(592, 132, 592, 122); ctx.lineTo(592, 84); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = '#5d3a1a'; ctx.lineWidth = 3; ctx.stroke();
-    ctx.strokeStyle = 'rgba(93,58,26,0.5)'; ctx.lineWidth = 1.6;
-    ctx.beginPath(); ctx.moveTo(600, 100); ctx.lineTo(680, 98); ctx.moveTo(600, 116); ctx.lineTo(680, 118); ctx.stroke();
-    ctx.strokeStyle = '#d23b47'; ctx.lineWidth = 3.4;
-    ctx.beginPath(); ctx.moveTo(640, 52); ctx.lineTo(628, 66); ctx.moveTo(640, 52); ctx.lineTo(652, 66); ctx.stroke();
-    ctx.fillStyle = '#5d3a1a';
-    ctx.beginPath(); ctx.arc(606, 88, 3, 0, 6.29); ctx.fill();
-    ctx.beginPath(); ctx.arc(674, 88, 3, 0, 6.29); ctx.fill();
+    ctx.moveTo(640, 68); ctx.lineTo(681, 88); ctx.lineTo(681, 121); ctx.quadraticCurveTo(681, 125, 677, 125);
+    ctx.lineTo(603, 125); ctx.quadraticCurveTo(599, 125, 599, 121); ctx.lineTo(599, 88); ctx.closePath(); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,220,160,0.4)'; ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(640, 71.5); ctx.lineTo(678, 90); ctx.lineTo(678, 120); ctx.quadraticCurveTo(678, 122, 676, 122);
+    ctx.lineTo(604, 122); ctx.quadraticCurveTo(602, 122, 602, 120); ctx.lineTo(602, 90); ctx.closePath(); ctx.stroke();
+    ctx.strokeStyle = '#4a2c10'; ctx.lineWidth = 3.6; plaque(); ctx.stroke();
+    // Brass nails with a highlight speck.
+    for (const nx of [608, 672]) {
+      const nail = ctx.createRadialGradient(nx - 1, 87, 0.5, nx, 88, 3.6);
+      nail.addColorStop(0, '#ffe9b0'); nail.addColorStop(0.55, '#c9973f'); nail.addColorStop(1, '#7c5a1c');
+      ctx.fillStyle = nail; ctx.beginPath(); ctx.arc(nx, 88, 3.4, 0, 6.29); ctx.fill();
+    }
+    // The hanging cord: dark outline pass, red pass, a knot at the
+    // apex and two short tassel ends.
+    ctx.lineCap = 'round';
+    for (const [lw, col] of [[6.6, '#6e1620'], [4.4, '#d23b47']]) {
+      ctx.strokeStyle = col; ctx.lineWidth = lw;
+      ctx.beginPath(); ctx.moveTo(627, 68); ctx.quadraticCurveTo(633, 50, 640, 47); ctx.quadraticCurveTo(647, 50, 653, 68); ctx.stroke();
+    }
+    ctx.fillStyle = '#a12432'; ctx.beginPath(); ctx.arc(640, 62, 4.6, 0, 6.29); ctx.fill();
+    ctx.fillStyle = '#d23b47'; ctx.beginPath(); ctx.arc(639, 60.6, 3, 0, 6.29); ctx.fill();
   }
   ctx.font = '900 36px system-ui, sans-serif'; ctx.fillStyle = '#fff6da'; ctx.textAlign = 'center';
   ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(70,40,12,0.85)';
