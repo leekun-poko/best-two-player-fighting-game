@@ -79,80 +79,192 @@ function limb(ctx, x1, y1, x2, y2, w, colour) { ctx.strokeStyle = colour; ctx.li
 function drawFighter(ctx, f) {
   const c = f.def.colours, dir = f.facing;
   const groundY = STAGE.floorY + f.y;
-  const h = f.def.height * (f.crouching ? 0.78 : 1);
-  const cx = f.x, hipY = groundY - h * 0.48, chestY = groundY - h * 0.78, headY = groundY - h * 0.94;
-  const lean = f.state === 'walk' ? Math.sin(f.walkPhase) * 5 : f.state === 'attack' ? dir * 10 : 0;
+  const h = f.def.height * (f.crouching ? 0.8 : 1);
+  const cx = f.x;
+  const flash = f.flash > 0;
   // Shadow.
-  ctx.fillStyle = 'rgba(10,5,15,0.4)'; ctx.beginPath(); ctx.ellipse(cx, STAGE.floorY + 8, f.def.width * 0.85, 11, 0, 0, 6.29); ctx.fill();
+  ctx.fillStyle = 'rgba(10,5,15,0.42)'; ctx.beginPath(); ctx.ellipse(cx, STAGE.floorY + 9, f.def.width * 1.05, 12, 0, 0, 6.29); ctx.fill();
   if (f.state === 'ko') {
-    // Lying flat on the stones: body stretched along the ground, head
-    // resting at one end, weapon dropped beside the hand.
-    ctx.fillStyle = c.main; rr(ctx, cx - h * 0.34, groundY - 34, h * 0.52, 30, 13); ctx.fill();
-    ctx.fillStyle = c.accent; ctx.fillRect(cx - h * 0.02, groundY - 34, 13, 30);
-    ctx.fillStyle = c.skin; ctx.beginPath(); ctx.arc(cx + h * 0.27, groundY - 20, 20, 0, 6.29); ctx.fill();
-    ctx.strokeStyle = c.blade; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(cx - h * 0.4, groundY - 6); ctx.lineTo(cx - h * 0.22, groundY - 12); ctx.stroke();
+    // Down for the count: body flat on the stones, head to one side.
+    ctx.fillStyle = flash ? '#fff' : c.main; rr(ctx, cx - h * 0.3, groundY - 40, h * 0.5, 36, 15); ctx.fill();
+    ctx.fillStyle = c.accent; ctx.fillRect(cx - h * 0.03, groundY - 40, 16, 36);
+    ctx.fillStyle = c.skin; ctx.beginPath(); ctx.arc(cx + h * 0.28, groundY - 22, 24, 0, 6.29); ctx.fill();
+    ctx.strokeStyle = '#20242e'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(cx + h * 0.28 - 9, groundY - 28); ctx.lineTo(cx + h * 0.28 + 1, groundY - 18); ctx.moveTo(cx + h * 0.28 + 1, groundY - 28); ctx.lineTo(cx + h * 0.28 - 9, groundY - 18); ctx.stroke();
+    ctx.strokeStyle = c.blade; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(cx - h * 0.42, groundY - 7); ctx.lineTo(cx - h * 0.2, groundY - 14); ctx.stroke();
     return;
   }
-  const flash = f.flash > 0;
-  const main = flash ? '#ffffff' : c.main, accent = flash ? '#ffe9e9' : c.accent;
-  // Legs (hakama / trousers) with a walk swing.
-  const swing = f.state === 'walk' ? Math.sin(f.walkPhase) * 16 : 6;
-  limb(ctx, cx - 8, hipY, cx - 14 - swing * 0.4, groundY - 4, 17, c.dark);
-  limb(ctx, cx + 10, hipY, cx + 16 + swing * 0.4, groundY - 4, 17, c.dark);
-  // Torso.
-  ctx.fillStyle = main; rr(ctx, cx - f.def.width * 0.42 + lean * 0.4, chestY, f.def.width * 0.84, hipY - chestY + 16, 14); ctx.fill();
-  ctx.fillStyle = accent; ctx.fillRect(cx - f.def.width * 0.42 + lean * 0.4, hipY - 14, f.def.width * 0.84, 13);
-  // Head and hair / oni mask.
-  ctx.fillStyle = c.skin; ctx.beginPath(); ctx.arc(cx + lean, headY, 21, 0, 6.29); ctx.fill();
-  if (f.def.id === 'akae') {
-    ctx.fillStyle = c.hair; ctx.beginPath(); ctx.arc(cx + lean - 3, headY - 7, 21, 3.4, 6.1); ctx.fill();
-    ctx.fillStyle = accent; rr(ctx, cx + lean + 10, headY - 30, 10, 26, 4); ctx.fill(); // ribbon
-    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(cx + lean + 15, headY - 32, 5, 0, 6.29); ctx.fill();
-  } else {
-    ctx.fillStyle = '#e8e0cf'; rr(ctx, cx + lean - 20, headY - 16, 40, 30, 9); ctx.fill(); // mask
-    ctx.fillStyle = '#c62f3b'; ctx.beginPath(); ctx.moveTo(cx + lean - 16, headY - 14); ctx.lineTo(cx + lean - 26, headY - 36); ctx.lineTo(cx + lean - 6, headY - 20); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(cx + lean + 16, headY - 14); ctx.lineTo(cx + lean + 26, headY - 36); ctx.lineTo(cx + lean + 6, headY - 20); ctx.fill(); // horns
-    ctx.fillStyle = '#141c33'; ctx.fillRect(cx + lean - 12, headY - 6, 7, 5); ctx.fillRect(cx + lean + 5, headY - 6, 7, 5);
-    ctx.fillStyle = c.hair; ctx.fillRect(cx + lean - 22, headY - 24, 44, 9);
-  }
-  // Arms and weapon, posed by state.
-  const shX = cx + lean, shY = chestY + 12;
-  let handX = shX + dir * 34, handY = shY + 30;
+  // Pose values shared by both bodies.
+  let wind = 0, attacking = false;
   if (f.state === 'attack' && f.attack) {
     const a = f.attack, t = a.elapsed;
-    const wind = t < a.startup ? -0.5 : a.isLive || t < a.startup + (a.activeWindow || 0.1) + 0.05 ? 1 : 0.3;
-    handX = shX + dir * (30 + wind * a.range * 0.52); handY = shY + (a.kind === 'heavy' ? 6 - wind * 18 : 22);
-    // Slash arc / club arc showing the move's range.
-    ctx.strokeStyle = f.def.id === 'akae' ? 'rgba(190,240,255,0.9)' : 'rgba(255,190,90,0.9)';
-    ctx.lineWidth = a.kind === 'light' ? 7 : 12; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.arc(shX, shY + 10, a.range * 0.82, dir > 0 ? -0.9 : 2.2, dir > 0 ? 0.7 : 3.85); ctx.stroke();
-    if (a.kind === 'special') { ctx.strokeStyle = 'rgba(255,255,255,0.95)'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(shX, shY + 10, a.range * 0.95, dir > 0 ? -1.1 : 2.0, dir > 0 ? 0.9 : 4.05); ctx.stroke(); }
-  } else if (f.blocking) { handX = shX + dir * 26; handY = shY + 8; }
-  else if (f.state === 'hit') { handX = shX - dir * 20; handY = shY + 36; }
-  limb(ctx, shX, shY, handX, handY, 14, main);
-  limb(ctx, shX - dir * 8, shY + 4, shX - dir * 22, shY + 34, 13, main);
-  // Weapon: slim blade for AKAE, heavy club for GORO.
-  if (f.def.id === 'akae') {
-    ctx.strokeStyle = c.blade; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(handX, handY); ctx.lineTo(handX + dir * 62, handY - 8); ctx.stroke();
-    ctx.strokeStyle = '#3a2c22'; ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(handX - dir * 10, handY + 2); ctx.lineTo(handX, handY); ctx.stroke();
-  } else {
-    ctx.strokeStyle = c.blade; ctx.lineWidth = 15; ctx.beginPath(); ctx.moveTo(handX - dir * 8, handY + 10); ctx.lineTo(handX + dir * 44, handY - 14); ctx.stroke();
-    ctx.fillStyle = '#d9d2c2'; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(handX + dir * (16 + i * 13), handY - 5 - i * 4, 4, 0, 6.29); ctx.fill(); }
+    wind = t < a.startup ? -0.55 : a.isLive || t < a.startup + (a.activeWindow || 0.1) + 0.06 ? 1 : 0.35;
+    attacking = true;
   }
-  if (f.blocking) { ctx.strokeStyle = 'rgba(140,220,255,0.95)'; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(cx + dir * 40, chestY + 26, 52, -1.2, 1.2); ctx.stroke(); }
+  const lean = f.state === 'walk' ? Math.sin(f.walkPhase) * 6 : attacking ? dir * wind * 14 : f.state === 'hit' ? -dir * 10 : 0;
+  const swing = f.state === 'walk' ? Math.sin(f.walkPhase) * 20 : 8;
+  if (f.def.id === 'akae') drawAkae(ctx, f, { cx, groundY, h, dir, lean, swing, wind, attacking, flash });
+  else drawGoro(ctx, f, { cx, groundY, h, dir, lean, swing, wind, attacking, flash });
+  if (f.blocking) { ctx.strokeStyle = 'rgba(140,220,255,0.95)'; ctx.lineWidth = 7; ctx.beginPath(); ctx.arc(cx + dir * f.def.width * 0.75, groundY - h * 0.52, h * 0.3, -1.2, 1.2); ctx.stroke(); }
+}
+
+// AKAE, the shrine blade: long dark hair in a red-ribboned tail, white
+// miko top with wide sleeves, a red pleated hakama, and a long katana
+// whose reach is the point of her. Drawn big and lean, mid-motion.
+function drawAkae(ctx, f, P) {
+  const c = f.def.colours, { cx, groundY, h, dir, lean, swing, wind, attacking, flash } = P;
+  const main = flash ? '#ffffff' : c.main, accent = flash ? '#ffd9d9' : c.accent;
+  const hipY = groundY - h * 0.52, chestY = groundY - h * 0.8, headY = groundY - h * 0.93;
+  const shX = cx + lean, shY = chestY + h * 0.05;
+  // Back hair, flowing behind her against the movement.
+  ctx.fillStyle = flash ? '#e8e8f2' : c.hair;
+  ctx.beginPath(); ctx.moveTo(cx + lean - dir * 6, headY - 16);
+  ctx.quadraticCurveTo(cx - dir * h * 0.22, groundY - h * 0.62, cx - dir * h * 0.16 - swing * 0.4, groundY - h * 0.3);
+  ctx.quadraticCurveTo(cx - dir * 4, groundY - h * 0.55, cx + lean + 2, headY + 12); ctx.closePath(); ctx.fill();
+  // Hakama: wide red trousers with pleat lines and a stride in them.
+  ctx.fillStyle = accent;
+  ctx.beginPath();
+  ctx.moveTo(cx - h * 0.13 + lean * 0.4, hipY - 8); ctx.lineTo(cx + h * 0.13 + lean * 0.4, hipY - 8);
+  ctx.lineTo(cx + h * 0.15 + swing * 0.5, groundY - 6); ctx.lineTo(cx + h * 0.03, groundY - 6);
+  ctx.lineTo(cx, hipY + h * 0.18); ctx.lineTo(cx - h * 0.04, groundY - 6); ctx.lineTo(cx - h * 0.17 - swing * 0.5, groundY - 6);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(90,10,20,0.55)'; ctx.lineWidth = 3;
+  for (const px of [-0.09, -0.03, 0.04, 0.1]) { ctx.beginPath(); ctx.moveTo(cx + h * px + lean * 0.4, hipY + 2); ctx.lineTo(cx + h * px * 1.3 + swing * 0.3, groundY - 10); ctx.stroke(); }
+  ctx.fillStyle = '#f5efe2'; ctx.fillRect(cx - h * 0.17 - swing * 0.5, groundY - 9, h * 0.12, 7); ctx.fillRect(cx + h * 0.05 + swing * 0.5, groundY - 9, h * 0.12, 7); // tabi
+  // Torso: white kimono top, crossed collar, wide sleeve on the sword arm.
+  ctx.fillStyle = main; rr(ctx, cx - h * 0.115 + lean * 0.5, chestY, h * 0.23, hipY - chestY + 14, 12); ctx.fill();
+  ctx.strokeStyle = accent; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(cx + lean * 0.5 - 4, chestY + 6); ctx.lineTo(cx + lean * 0.5 + h * 0.05, chestY + h * 0.11); ctx.moveTo(cx + lean * 0.5 + h * 0.09, chestY + 6); ctx.lineTo(cx + lean * 0.5 + h * 0.01, chestY + h * 0.11); ctx.stroke();
+  ctx.fillStyle = accent; ctx.fillRect(cx - h * 0.115 + lean * 0.5, hipY - 12, h * 0.23, 15); // obi sash
+  ctx.fillRect(cx - dir * h * 0.13 + lean * 0.5, hipY - 16, 12, 22); // obi knot at her back
+  // Head: face with eyes that change with her state, hair cap, ribbon.
+  ctx.fillStyle = c.skin; ctx.beginPath(); ctx.arc(cx + lean, headY, h * 0.085, 0, 6.29); ctx.fill();
+  ctx.fillStyle = flash ? '#e8e8f2' : c.hair; ctx.beginPath(); ctx.arc(cx + lean, headY - 3, h * 0.088, 3.35, 6.15); ctx.fill();
+  ctx.fillRect(cx + lean - h * 0.088, headY - 4, h * 0.03, h * 0.1); // side lock
+  ctx.fillStyle = accent; ctx.beginPath(); ctx.moveTo(cx + lean - dir * 2, headY - h * 0.085); ctx.lineTo(cx + lean - dir * 20, headY - h * 0.13); ctx.lineTo(cx + lean - dir * 14, headY - h * 0.06); ctx.lineTo(cx + lean - dir * 26, headY - h * 0.045); ctx.closePath(); ctx.fill(); // ribbon bow
+  drawFace(ctx, f, cx + lean + dir * h * 0.03, headY + 2, h * 0.032, dir);
+  // Arms and katana.
+  let handX = shX + dir * h * 0.16, handY = shY + h * 0.13;
+  if (attacking) { handX = shX + dir * (h * 0.14 + wind * f.attack.range * 0.55); handY = shY + (f.attack.kind === 'heavy' ? -wind * h * 0.06 : h * 0.05); }
+  else if (f.blocking) { handX = shX + dir * h * 0.13; handY = shY + 2; }
+  else if (f.state === 'hit') { handX = shX - dir * h * 0.1; handY = shY + h * 0.15; }
+  // Wide white sleeve flaring at the shoulder of the sword arm.
+  ctx.fillStyle = main; ctx.beginPath(); ctx.moveTo(shX - dir * 4, shY - 8); ctx.lineTo(shX + dir * h * 0.13, shY + h * 0.02); ctx.lineTo(shX + dir * h * 0.1, shY + h * 0.13); ctx.lineTo(shX - dir * h * 0.06, shY + h * 0.1); ctx.closePath(); ctx.fill();
+  limb(ctx, shX, shY + 6, handX, handY, 10, main); // sword arm inside the sleeve line
+  limb(ctx, shX - dir * 6, shY + 4, shX - dir * h * 0.11, shY + h * 0.16, 11, main); // rear arm
+  ctx.fillStyle = c.skin; ctx.beginPath(); ctx.arc(handX, handY, 8, 0, 6.29); ctx.fill();
+  // Katana: dark hilt, guard, and a long bright blade.
+  const bx = handX + dir * h * 0.34, by = handY - h * 0.03;
+  ctx.strokeStyle = '#2c2320'; ctx.lineWidth = 9; ctx.beginPath(); ctx.moveTo(handX - dir * 14, handY + 3); ctx.lineTo(handX, handY); ctx.stroke();
+  ctx.fillStyle = '#c9a227'; ctx.beginPath(); ctx.arc(handX + dir * 3, handY - 1, 7, 0, 6.29); ctx.fill();
+  ctx.strokeStyle = flash ? '#ffffff' : c.blade; ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(handX, handY); ctx.lineTo(bx, by); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(handX, handY - 2); ctx.lineTo(bx, by - 2); ctx.stroke();
+  ctx.strokeStyle = '#7e1f28'; ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(cx - dir * h * 0.12, hipY - 2); ctx.lineTo(cx - dir * h * 0.2, hipY + h * 0.07); ctx.stroke(); // sheath at the hip
+}
+
+// GORO, the oni of the steps: twice her width, bare muscled chest under
+// an open vest, a red oni mask with horns and fangs, and a studded club
+// that lands like a falling beam.
+function drawGoro(ctx, f, P) {
+  const c = f.def.colours, { cx, groundY, h, dir, lean, swing, wind, attacking, flash } = P;
+  const main = flash ? '#ffffff' : c.main, accent = flash ? '#ffe2c4' : c.accent;
+  const hipY = groundY - h * 0.46, chestY = groundY - h * 0.76, headY = groundY - h * 0.9;
+  const shX = cx + lean, shY = chestY + h * 0.06;
+  const W = f.def.width; // his half-width scale
+  // Thick legs, wide stance, heavy sandals.
+  limb(ctx, cx - W * 0.3, hipY, cx - W * 0.48 - swing * 0.3, groundY - 8, h * 0.095, c.dark);
+  limb(ctx, cx + W * 0.3, hipY, cx + W * 0.5 + swing * 0.3, groundY - 8, h * 0.095, c.dark);
+  ctx.fillStyle = '#4a3421'; ctx.fillRect(cx - W * 0.62 - swing * 0.3, groundY - 10, W * 0.34, 9); ctx.fillRect(cx + W * 0.34 + swing * 0.3, groundY - 10, W * 0.34, 9);
+  // Torso mass: a broad bare chest, wider at the shoulders and
+  // narrowing to the belt, with muscle shading and vest at the edges.
+  ctx.fillStyle = flash ? '#fff' : c.skin;
+  ctx.beginPath();
+  ctx.moveTo(cx - W * 0.52 + lean * 0.4, chestY + 6); ctx.lineTo(cx + W * 0.52 + lean * 0.4, chestY + 6);
+  ctx.lineTo(cx + W * 0.4 + lean * 0.4, hipY + 14); ctx.lineTo(cx - W * 0.4 + lean * 0.4, hipY + 14);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = c.dark; ctx.fillRect(cx - W * 0.42 + lean * 0.4, hipY + 2, W * 0.84, h * 0.07); // pants top under the belt
+  ctx.strokeStyle = 'rgba(120,60,30,0.5)'; ctx.lineWidth = 3.5;
+  ctx.beginPath(); ctx.arc(cx - W * 0.24 + lean * 0.4, chestY + h * 0.1, W * 0.17, 0.3, 2.6); ctx.stroke();
+  ctx.beginPath(); ctx.arc(cx + W * 0.24 + lean * 0.4, chestY + h * 0.1, W * 0.17, 0.5, 2.85); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx + lean * 0.4, chestY + h * 0.16); ctx.lineTo(cx + lean * 0.4, hipY - 6); ctx.stroke();
+  ctx.fillStyle = main; rr(ctx, cx - W * 0.52 + lean * 0.4, chestY, W * 0.15, hipY - chestY + 16, 14); ctx.fill(); rr(ctx, cx + W * 0.37 + lean * 0.4, chestY, W * 0.15, hipY - chestY + 16, 14); ctx.fill(); // open vest sides
+  ctx.fillStyle = accent; ctx.fillRect(cx - W * 0.52 + lean * 0.4, hipY - 8, W * 1.04, 16); // thick belt
+  ctx.fillStyle = '#c9a227'; rr(ctx, cx - 11 + lean * 0.4, hipY - 10, 22, 20, 4); ctx.fill(); // buckle
+  // Head: wild black hair, red oni mask, horns, fangs, glaring eyes.
+  ctx.fillStyle = flash ? '#e8e8f2' : c.hair; ctx.beginPath(); ctx.arc(cx + lean, headY - 2, h * 0.105, 0, 6.29); ctx.fill();
+  ctx.fillStyle = flash ? '#fff' : '#d23b2e'; rr(ctx, cx + lean - h * 0.075, headY - h * 0.055, h * 0.15, h * 0.14, 12); ctx.fill();
+  ctx.fillStyle = '#efe3c2';
+  ctx.beginPath(); ctx.moveTo(cx + lean - h * 0.06, headY - h * 0.05); ctx.lineTo(cx + lean - h * 0.115, headY - h * 0.125); ctx.lineTo(cx + lean - h * 0.02, headY - h * 0.075); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(cx + lean + h * 0.06, headY - h * 0.05); ctx.lineTo(cx + lean + h * 0.115, headY - h * 0.125); ctx.lineTo(cx + lean + h * 0.02, headY - h * 0.075); ctx.fill(); // horns
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(cx + lean + dir * h * 0.012 - h * 0.032, headY - h * 0.005, 10, 6.5, 0, 0, 6.29); ctx.fill(); ctx.beginPath(); ctx.ellipse(cx + lean + dir * h * 0.012 + h * 0.032, headY - h * 0.005, 10, 6.5, 0, 0, 6.29); ctx.fill();
+  ctx.fillStyle = '#14100c'; ctx.beginPath(); ctx.arc(cx + lean + dir * h * 0.02 - h * 0.03, headY - h * 0.005, 3.4, 0, 6.29); ctx.fill(); ctx.beginPath(); ctx.arc(cx + lean + dir * h * 0.02 + h * 0.034, headY - h * 0.005, 3.4, 0, 6.29); ctx.fill();
+  ctx.strokeStyle = '#5e130d'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(cx + lean - h * 0.055, headY - h * 0.032); ctx.lineTo(cx + lean - h * 0.012, headY - h * 0.02); ctx.moveTo(cx + lean + h * 0.055, headY - h * 0.032); ctx.lineTo(cx + lean + h * 0.012, headY - h * 0.02); ctx.stroke(); // angry brows
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(cx + lean - h * 0.045, headY + h * 0.052); ctx.lineTo(cx + lean - h * 0.03, headY + h * 0.052); ctx.lineTo(cx + lean - h * 0.038, headY + h * 0.075); ctx.fill(); ctx.beginPath(); ctx.moveTo(cx + lean + h * 0.03, headY + h * 0.052); ctx.lineTo(cx + lean + h * 0.045, headY + h * 0.052); ctx.lineTo(cx + lean + h * 0.038, headY + h * 0.075); ctx.fill(); // fangs
+  ctx.strokeStyle = '#5e130d'; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.moveTo(cx + lean - h * 0.045, headY + h * 0.052); ctx.lineTo(cx + lean + h * 0.045, headY + h * 0.052); ctx.stroke();
+  // Arms: thick, with shoulder and bicep bulges; both hands on the club.
+  let handX = shX + dir * W * 0.55, handY = shY + h * 0.14;
+  if (attacking) { handX = shX + dir * (W * 0.4 + wind * f.attack.range * 0.5); handY = shY + (f.attack.kind === 'heavy' ? -wind * h * 0.08 : h * 0.04); }
+  else if (f.blocking) { handX = shX + dir * W * 0.42; handY = shY + 2; }
+  else if (f.state === 'hit') { handX = shX - dir * W * 0.3; handY = shY + h * 0.16; }
+  limb(ctx, shX + dir * W * 0.3, shY, handX, handY, h * 0.062, flash ? '#fff' : c.skin);
+  ctx.fillStyle = flash ? '#fff' : c.skin; ctx.beginPath(); ctx.arc(shX + dir * W * 0.42, shY + h * 0.03, h * 0.05, 0, 6.29); ctx.fill(); // bicep bulge
+  limb(ctx, shX - dir * W * 0.3, shY + 2, handX - dir * W * 0.22, handY + h * 0.05, h * 0.055, flash ? '#fff' : c.skin);
+  // The club: a tapering beam of dark wood with iron studs.
+  const tipX = handX + dir * W * 0.62, tipY = handY - h * 0.07;
+  ctx.strokeStyle = flash ? '#fff' : c.blade; ctx.lineCap = 'round';
+  ctx.lineWidth = h * 0.075; ctx.beginPath(); ctx.moveTo(handX - dir * 10, handY + 8); ctx.lineTo(tipX, tipY); ctx.stroke();
+  ctx.lineWidth = h * 0.045; ctx.beginPath(); ctx.moveTo(handX - dir * 10, handY + 8); ctx.lineTo(tipX, tipY); ctx.stroke();
+  ctx.fillStyle = '#e8e2d2'; for (let i = 0; i < 4; i++) { const t = 0.35 + i * 0.18; ctx.beginPath(); ctx.arc(handX + (tipX - handX) * t, handY + (tipY - handY) * t - 6, 5, 0, 6.29); ctx.fill(); }
+}
+
+// Simple readable face: two eyes and a brow line that follow the
+// fighter's state (steady, flinching, or down).
+function drawFace(ctx, f, ex, ey, s, dir) {
+  ctx.fillStyle = '#221a20';
+  if (f.state === 'hit') {
+    ctx.strokeStyle = '#221a20'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(ex - s, ey - s * 0.6); ctx.lineTo(ex + s * 0.2, ey + s * 0.4); ctx.moveTo(ex + s * 0.2, ey - s * 0.6); ctx.lineTo(ex - s, ey + s * 0.4); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(ex + s * 1.1, ey - s * 0.6); ctx.lineTo(ex + s * 2.3, ey + s * 0.4); ctx.moveTo(ex + s * 2.3, ey - s * 0.6); ctx.lineTo(ex + s * 1.1, ey + s * 0.4); ctx.stroke();
+    return;
+  }
+  ctx.beginPath(); ctx.ellipse(ex + dir * s * 0.2, ey, s * 0.42, s * 0.62, 0, 0, 6.29); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(ex + dir * s * 0.2 + s * 1.5, ey, s * 0.42, s * 0.62, 0, 0, 6.29); ctx.fill();
+  ctx.strokeStyle = '#221a20'; ctx.lineWidth = 2.6;
+  ctx.beginPath(); ctx.moveTo(ex - s * 0.5, ey - s * 1.15); ctx.lineTo(ex + s * 0.8, ey - s * 0.85); ctx.moveTo(ex + s * 2.2, ey - s * 1.15); ctx.lineTo(ex + s * 1.1, ey - s * 0.85); ctx.stroke(); // determined brows
+  ctx.beginPath(); ctx.moveTo(ex + s * 0.7, ey + s * 1.25); ctx.lineTo(ex + s * 1.3, ey + s * 1.25); ctx.stroke(); // mouth
+}
+
+// The swing itself, drawn thick: layered arcs with a bright core and
+// speed lines, sized by the move's real range so the picture teaches
+// the spacing.
+function drawSlash(ctx, shX, shY, f, dir) {
+  const a = f.attack, heavy = a.kind !== 'light';
+  const base = f.def.id === 'akae' ? '190,240,255' : '255,190,90';
+  ctx.lineCap = 'round';
+  for (const [scale, width, alpha] of [[0.86, heavy ? 26 : 16, 0.35], [0.95, heavy ? 13 : 8, 0.65], [1.02, 4.5, 0.95]]) {
+    ctx.strokeStyle = `rgba(${base},${alpha})`; ctx.lineWidth = width;
+    ctx.beginPath(); ctx.arc(shX, shY, a.range * scale, dir > 0 ? -0.95 : 2.15, dir > 0 ? 0.75 : 3.9); ctx.stroke();
+  }
+  ctx.strokeStyle = `rgba(255,255,255,${heavy ? 0.8 : 0.55})`; ctx.lineWidth = 2.5;
+  for (const off of [-14, 0, 14]) { ctx.beginPath(); ctx.arc(shX, shY + off, a.range * 1.08, dir > 0 ? -0.7 : 2.4, dir > 0 ? 0.5 : 3.65); ctx.stroke(); }
+  if (a.kind === 'special') {
+    ctx.strokeStyle = 'rgba(255,255,255,0.95)'; ctx.lineWidth = 7;
+    ctx.beginPath(); ctx.arc(shX, shY, a.range * 1.12, dir > 0 ? -1.1 : 2.0, dir > 0 ? 0.9 : 4.05); ctx.stroke();
+  }
 }
 
 function drawProjectiles(ctx, world) {
   for (const pr of world.projectiles) {
     // A travelling mound of split earth: a tall glowing crest with rock
     // spikes, big enough to read as a threat from across the stage.
-    ctx.fillStyle = '#ffb347'; ctx.beginPath(); ctx.moveTo(pr.x - 62, STAGE.floorY);
-    ctx.quadraticCurveTo(pr.x - 18, STAGE.floorY - 118, pr.x + 8, STAGE.floorY - 96);
-    ctx.quadraticCurveTo(pr.x + 34, STAGE.floorY - 70, pr.x + 58, STAGE.floorY); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = '#ffe1a8'; ctx.beginPath(); ctx.moveTo(pr.x - 34, STAGE.floorY);
-    ctx.quadraticCurveTo(pr.x - 6, STAGE.floorY - 72, pr.x + 22, STAGE.floorY); ctx.fill();
+    ctx.fillStyle = '#ffb347'; ctx.beginPath(); ctx.moveTo(pr.x - 84, STAGE.floorY);
+    ctx.quadraticCurveTo(pr.x - 26, STAGE.floorY - 168, pr.x + 12, STAGE.floorY - 134);
+    ctx.quadraticCurveTo(pr.x + 48, STAGE.floorY - 96, pr.x + 80, STAGE.floorY); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#ffe1a8'; ctx.beginPath(); ctx.moveTo(pr.x - 48, STAGE.floorY);
+    ctx.quadraticCurveTo(pr.x - 8, STAGE.floorY - 104, pr.x + 30, STAGE.floorY); ctx.fill();
     ctx.fillStyle = '#7a4a21';
-    for (const ox of [-38, -6, 26]) { ctx.beginPath(); ctx.moveTo(pr.x + ox, STAGE.floorY - 30); ctx.lineTo(pr.x + ox + 9, STAGE.floorY - 62); ctx.lineTo(pr.x + ox + 18, STAGE.floorY - 28); ctx.fill(); }
+    for (const [ox, top] of [[-56, 84], [-18, 118], [22, 92], [52, 60]]) { ctx.beginPath(); ctx.moveTo(pr.x + ox, STAGE.floorY - 34); ctx.lineTo(pr.x + ox + 12, STAGE.floorY - top); ctx.lineTo(pr.x + ox + 24, STAGE.floorY - 30); ctx.fill(); }
+    ctx.fillStyle = 'rgba(255,179,71,0.5)';
+    for (const ox of [-70, -30, 40, 66]) { ctx.beginPath(); ctx.arc(pr.x + ox, STAGE.floorY - 12, 7, 0, 6.29); ctx.fill(); } // dust at the base
   }
   for (const p of world.particles) { ctx.globalAlpha = Math.max(0, p.life / p.max); ctx.fillStyle = p.colour; ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, 6.29); ctx.fill(); ctx.globalAlpha = 1; }
 }
@@ -202,6 +314,8 @@ export function draw(ctx, world) {
   drawSky(ctx, world); drawShrine(ctx, world);
   // Fighters sorted so the jumping one does not clip oddly.
   for (const f of [...world.fighters].sort((p, q) => p.y - q.y)) drawFighter(ctx, f);
+  // Swing arcs are drawn over both bodies so a hit reads on top.
+  for (const f of world.fighters) if (f.state === 'attack' && f.attack) drawSlash(ctx, f.x + (f.state === 'attack' ? f.facing * 10 : 0), STAGE.floorY + f.y - f.def.height * 0.72, f, f.facing);
   drawProjectiles(ctx, world); drawPetals(ctx, world);
   ctx.restore();
   if (world.phase !== PHASE.TITLE) drawHUD(ctx, world);

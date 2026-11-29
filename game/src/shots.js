@@ -13,7 +13,7 @@ export function stageShot(world, name) {
     const [a, b] = world.fighters;
     a.x = 470; b.x = 640; a.hp = 78; b.hp = 64; a.meter = 62; b.meter = 35;
     a.state = 'attack'; a.attack = { kind: 'heavy', ...a.def.moves.heavy, elapsed: 0.24, isLive: true };
-    b.state = 'hit'; b.flash = 0.1;
+    b.state = 'hit'; b.flash = 0;
     world.lastHit = { text: 'Crimson Arc', x: 650, y: 330, life: 0.9, blocked: false };
     for (let i = 0; i < 16; i++) world.particles.push({ x: 610, y: 400, vx: (world.rng() - 0.3) * 320, vy: -world.rng() * 240, life: 0.5, max: 0.6, size: 4.5, colour: '#ffd166' });
     return;
