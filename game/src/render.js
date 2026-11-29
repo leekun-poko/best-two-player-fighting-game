@@ -488,15 +488,50 @@ function drawProjectiles(ctx, world) {
     // The crest breathes as it travels, so the wave churns instead of
     // sliding as one frozen shape.
     const H = 168 * (1 + 0.035 * Math.sin(world.time * 9 + pr.x * 0.045));
-    // Painted wave sprite (the art-assets build): the wave as a piece
-    // of painted art, flipped to its travel direction. The vector
-    // wave below remains the fallback until the image has loaded.
+    // Painted wave sprite (the art-assets build), dressed as an
+    // attack: trailing surge ghosts behind it, speed streaks, a
+    // glowing core in its face, and a burst of spray and foam off
+    // its leading edge — so it reads as a technique rushing at the
+    // opponent, not scenery standing in the stage. The vector wave
+    // below remains the fallback until the image has loaded.
     if (artReady(ART.wave)) {
       const sw = Wd * 1.5, sh = H * 1.12;
       ctx.save();
       ctx.translate(pr.x, base + 4);
       if (dir < 0) ctx.scale(-1, 1);
+      // Surge ghosts: two fainter copies trailing behind the wave.
+      for (const [back, al, sc] of [[30, 0.22, 0.94], [58, 0.11, 0.88]]) {
+        ctx.globalAlpha = al;
+        ctx.drawImage(ART.wave, -sw / 2 - back, -sh * sc, sw * sc, sh * sc);
+      }
+      ctx.globalAlpha = 1;
       ctx.drawImage(ART.wave, -sw / 2, -sh, sw, sh);
+      // A glowing core inside the wave's face.
+      ctx.globalCompositeOperation = 'lighter';
+      const core = ctx.createRadialGradient(sw * 0.12, -sh * 0.42, 6, sw * 0.12, -sh * 0.42, sh * 0.52);
+      core.addColorStop(0, 'rgba(190,240,255,0.5)'); core.addColorStop(1, 'rgba(120,200,255,0)');
+      ctx.fillStyle = core; ctx.fillRect(-sw / 2, -sh, sw, sh);
+      ctx.globalCompositeOperation = 'source-over';
+      // Speed streaks running with the surge, ahead and behind.
+      ctx.strokeStyle = 'rgba(225,250,255,0.55)'; ctx.lineCap = 'round';
+      for (const [sy, sx, len, lw] of [[0.24, -0.62, 74, 5], [0.42, -0.7, 96, 6], [0.6, -0.58, 64, 4.4], [0.34, 0.34, 54, 4.4], [0.52, 0.42, 44, 3.8]]) {
+        ctx.lineWidth = lw;
+        ctx.beginPath(); ctx.moveTo(sw * sx, -sh * sy); ctx.lineTo(sw * sx + len, -sh * sy - 3); ctx.stroke();
+      }
+      // Spray bursting off the leading edge and crest.
+      ctx.fillStyle = 'rgba(240,252,255,0.95)';
+      for (const [ox, oy, s] of [[0.34, 0.86, 5], [0.44, 0.94, 6.4], [0.52, 0.8, 4.4], [0.4, 0.68, 3.6], [0.56, 0.62, 4.8], [0.48, 0.5, 3.2], [0.6, 0.42, 3.8], [0.3, 0.97, 4.2], [0.62, 0.9, 3.4], [0.68, 0.7, 3]]) {
+        ctx.beginPath(); ctx.arc(sw * ox, -sh * oy, s, 0, 6.29); ctx.fill();
+      }
+      ctx.strokeStyle = 'rgba(240,252,255,0.8)'; ctx.lineWidth = 2.6;
+      for (const [ox, oy, ex, ey] of [[0.46, 0.9, 0.62, 1.02], [0.55, 0.72, 0.7, 0.8], [0.5, 0.55, 0.66, 0.6]]) {
+        ctx.beginPath(); ctx.moveTo(sw * ox, -sh * oy); ctx.lineTo(sw * ex, -sh * ey); ctx.stroke();
+      }
+      // Foam rushing along the ground ahead of the wave.
+      ctx.fillStyle = 'rgba(235,250,255,0.75)';
+      for (const [ox, w2] of [[0.42, 34], [0.58, 46], [0.74, 30]]) {
+        ctx.beginPath(); ctx.ellipse(sw * ox, -3, w2, 5.4, 0, 0, 6.29); ctx.fill();
+      }
       ctx.restore();
       continue;
     }
@@ -618,13 +653,14 @@ function drawPortrait(ctx, f, cx, cy) {
   // own painted portrait, clipped to the same round chip. The drawn
   // miniature below remains the fallback until the image has loaded.
   const face = f.def.id === 'akae' ? ART.faceAkae : ART.faceGoro;
+  const PR = 30; // chip radius: big enough that the face reads at a glance
   if (artReady(face)) {
     ctx.save();
-    ctx.beginPath(); ctx.arc(cx, cy, 21, 0, 6.29); ctx.clip();
-    ctx.fillStyle = '#7a5570'; ctx.fillRect(cx - 21, cy - 21, 42, 42); // a light dusk backdrop so the face never sits on black
-    ctx.drawImage(face, cx - 21, cy - 21, 42, 42);
+    ctx.beginPath(); ctx.arc(cx, cy, PR, 0, 6.29); ctx.clip();
+    ctx.fillStyle = '#7a5570'; ctx.fillRect(cx - PR, cy - PR, PR * 2, PR * 2); // a light dusk backdrop so the face never sits on black
+    ctx.drawImage(face, cx - PR, cy - PR, PR * 2, PR * 2);
     ctx.restore();
-    ctx.strokeStyle = 'rgba(255,233,189,0.75)'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(cx, cy, 21, 0, 6.29); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,233,189,0.8)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(cx, cy, PR, 0, 6.29); ctx.stroke();
     return;
   }
   ctx.save();
@@ -659,8 +695,8 @@ function drawHUD(ctx, world) {
   ctx.textBaseline = 'middle';
   bar(ctx, 80, 34, 468, a.hp / 100, a.hp > 30 ? '#57d977' : '#e0454f', false);
   bar(ctx, 732, 34, 468, b.hp / 100, b.hp > 30 ? '#57d977' : '#e0454f', true);
-  drawPortrait(ctx, a, 32, 49);
-  drawPortrait(ctx, b, 1248, 49);
+  drawPortrait(ctx, a, 36, 45);
+  drawPortrait(ctx, b, 1244, 45);
   // Spirit meters under the health bars.
   bar(ctx, 48, 76, 340, a.meter / 100, '#39b6ff', false);
   bar(ctx, 892, 76, 340, b.meter / 100, '#39b6ff', true);
