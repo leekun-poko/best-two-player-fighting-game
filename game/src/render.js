@@ -412,45 +412,69 @@ function drawFace(ctx, f, ex, ey, s, dir) {
 // the spacing.
 function drawSlash(ctx, shX, shY, f, dir) {
   const a = f.attack, heavy = a.kind !== 'light';
-  const base = f.def.id === 'akae' ? '190,240,255' : '255,190,90';
-  const a0 = dir > 0 ? -0.95 : 2.15, a1 = dir > 0 ? 0.75 : 3.9;
+  const akae = f.def.id === 'akae';
+  const base = akae ? '170,235,255' : '255,160,70';
+  const deep = akae ? '70,150,255' : '255,90,30';
+  const a0 = dir > 0 ? -1.06 : 2.04, a1 = dir > 0 ? 0.9 : 4.0;
+  const R = a.range * 1.24, thick = heavy ? 60 : 38;
   ctx.lineCap = 'round';
-  // A soft glow pass underneath everything.
+  const crescent = (r, t) => {
+    ctx.beginPath();
+    ctx.arc(shX, shY, r, a0, a1);
+    ctx.arc(shX, shY, Math.max(1, r - t), a1, a0, true);
+    ctx.closePath();
+  };
+  // Light thrown onto the scene around the swing.
+  const mid = (a0 + a1) / 2, lx = shX + Math.cos(mid) * R * 0.9, ly = shY + Math.sin(mid) * R * 0.9;
+  const wash = ctx.createRadialGradient(lx, ly, 10, lx, ly, R * 1.15);
+  wash.addColorStop(0, `rgba(${base},${heavy ? 0.22 : 0.15})`); wash.addColorStop(1, `rgba(${base},0)`);
+  ctx.fillStyle = wash; ctx.fillRect(lx - R * 1.2, ly - R * 1.2, R * 2.4, R * 2.4);
+  // The burning body: three jittered crescents in the deep colour,
+  // so the silhouette flickers like flame instead of a clean ring.
   ctx.save();
-  ctx.shadowColor = `rgba(${base},0.85)`; ctx.shadowBlur = heavy ? 22 : 13;
-  ctx.strokeStyle = `rgba(${base},0.4)`; ctx.lineWidth = heavy ? 30 : 18;
-  ctx.beginPath(); ctx.arc(shX, shY, a.range * 0.9, a0, a1); ctx.stroke();
+  ctx.shadowColor = `rgba(${base},0.9)`; ctx.shadowBlur = heavy ? 34 : 20;
+  for (const j of [-4, 0, 4]) { ctx.fillStyle = `rgba(${deep},0.34)`; crescent(R + j, thick); ctx.fill(); }
   ctx.restore();
-  // The swing itself is a filled, tapered crescent with a painterly
-  // gradient — colour at the rim, white heat at the core — instead of
-  // flat stroked lines, so it sits with the painted art.
-  const R = a.range * 1.04, thick = heavy ? 36 : 22;
+  // The main body: deep colour at the rim heating to white at the core.
   const grad = ctx.createRadialGradient(shX, shY, R - thick, shX, shY, R);
-  grad.addColorStop(0, `rgba(${base},0)`);
-  grad.addColorStop(0.45, `rgba(${base},0.5)`);
-  grad.addColorStop(0.8, 'rgba(255,255,255,0.85)');
-  grad.addColorStop(1, `rgba(${base},0.25)`);
-  ctx.fillStyle = grad;
-  ctx.beginPath();
-  ctx.arc(shX, shY, R, a0, a1);
-  ctx.arc(shX, shY, R - thick, a1, a0, true);
-  ctx.closePath(); ctx.fill();
-  // A ragged bright edge along the rim: short dashes at fixed angles,
-  // so the crescent's edge feels brushed rather than machined.
-  ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = 2.4;
-  for (const t of [0.06, 0.22, 0.4, 0.58, 0.76, 0.92]) {
-    const ang = a0 + (a1 - a0) * t;
-    ctx.beginPath(); ctx.arc(shX, shY, R - 2, ang, ang + 0.09); ctx.stroke();
+  grad.addColorStop(0, `rgba(${deep},0)`);
+  grad.addColorStop(0.35, `rgba(${base},0.55)`);
+  grad.addColorStop(0.72, 'rgba(255,244,214,0.9)');
+  grad.addColorStop(0.9, 'rgba(255,255,255,0.95)');
+  grad.addColorStop(1, `rgba(${base},0.3)`);
+  ctx.fillStyle = grad; crescent(R, thick); ctx.fill();
+  // A white-hot core band down the middle of the swing.
+  const core = ctx.createRadialGradient(shX, shY, R - thick * 0.68, shX, shY, R - thick * 0.3);
+  core.addColorStop(0, 'rgba(255,255,255,0)');
+  core.addColorStop(0.5, 'rgba(255,255,255,0.95)');
+  core.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = core; crescent(R - thick * 0.3, thick * 0.38); ctx.fill();
+  // Flame licks along the rim: short tapered tongues at fixed angles.
+  ctx.fillStyle = `rgba(${base},0.8)`;
+  for (const [t, len] of [[0.1, 20], [0.26, 30], [0.44, 24], [0.6, 34], [0.76, 26], [0.9, 18]]) {
+    const ang = a0 + (a1 - a0) * t, bx = shX + Math.cos(ang) * R, by = shY + Math.sin(ang) * R;
+    const tx = shX + Math.cos(ang) * (R + len * (heavy ? 1 : 0.7)), ty = shY + Math.sin(ang) * (R + len * (heavy ? 1 : 0.7));
+    const px = Math.cos(ang + 1.57) * 5, py = Math.sin(ang + 1.57) * 5;
+    ctx.beginPath(); ctx.moveTo(bx + px, by + py); ctx.lineTo(tx, ty); ctx.lineTo(bx - px, by - py); ctx.closePath(); ctx.fill();
   }
-  // Spray flecks thrown off the swing at fixed spots along the arc.
-  ctx.fillStyle = `rgba(${base},0.85)`;
-  for (const [t, rr2, s] of [[0.15, 1.12, 3.4], [0.38, 1.2, 2.6], [0.55, 1.1, 4], [0.72, 1.22, 2.8], [0.88, 1.13, 3.2]]) {
+  // Sparks: bright streaks flying tangentially off the swing, each
+  // with a glowing head, at fixed spots so the frame is deterministic.
+  ctx.save();
+  ctx.shadowColor = `rgba(${base},0.95)`; ctx.shadowBlur = 8;
+  for (const [t, dist, len, s] of [[0.08, 1.3, 26, 3], [0.2, 1.42, 18, 2.4], [0.33, 1.26, 30, 3.4], [0.47, 1.45, 20, 2.6], [0.58, 1.3, 34, 3.8], [0.7, 1.44, 22, 2.6], [0.82, 1.28, 28, 3.2], [0.93, 1.4, 18, 2.4]]) {
     const ang = a0 + (a1 - a0) * t;
-    ctx.beginPath(); ctx.arc(shX + Math.cos(ang) * a.range * rr2, shY + Math.sin(ang) * a.range * rr2, s, 0, 6.29); ctx.fill();
+    const sx = shX + Math.cos(ang) * R * dist / 1.24, sy = shY + Math.sin(ang) * R * dist / 1.24;
+    const ex = sx + Math.cos(ang + 1.35 * Math.sign(a1 - a0)) * len * 0.4 + Math.cos(ang) * len * 0.5;
+    const ey = sy + Math.sin(ang + 1.35 * Math.sign(a1 - a0)) * len * 0.4 + Math.sin(ang) * len * 0.5;
+    ctx.strokeStyle = 'rgba(255,246,220,0.9)'; ctx.lineWidth = s * 0.55;
+    ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, ey); ctx.stroke();
+    ctx.fillStyle = `rgba(${base},0.95)`;
+    ctx.beginPath(); ctx.arc(sx, sy, s, 0, 6.29); ctx.fill();
   }
+  ctx.restore();
   if (a.kind === 'special') {
-    ctx.strokeStyle = 'rgba(255,255,255,0.95)'; ctx.lineWidth = 7;
-    ctx.beginPath(); ctx.arc(shX, shY, a.range * 1.12, dir > 0 ? -1.1 : 2.0, dir > 0 ? 0.9 : 4.05); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,0.95)'; ctx.lineWidth = 8;
+    ctx.beginPath(); ctx.arc(shX, shY, R * 1.05, dir > 0 ? -1.15 : 1.95, dir > 0 ? 1.0 : 4.1); ctx.stroke();
   }
 }
 
