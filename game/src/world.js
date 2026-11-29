@@ -112,9 +112,15 @@ function stepFighter(world, f, foe, input, dt, audio) {
   }
   if (f.state === 'hit' && f.stateTime > 0.28) f.state = 'idle';
   // Physics and stage bounds, and fighters may not pass through each other.
+  const wasAirborne = !f.onGround, fallSpeed = f.vy;
   f.vy += PHYSICS.gravity * dt; f.x += f.vx * dt; f.y += f.vy * dt;
   if (f.onGround) f.vx *= Math.pow(PHYSICS.friction, dt * 60 * 0.16);
-  if (f.y >= 0) { f.y = 0; f.vy = 0; f.onGround = true; } else f.onGround = false;
+  if (f.y >= 0) {
+    f.y = 0; f.vy = 0; f.onGround = true;
+    if (wasAirborne && fallSpeed > 480) { // a landing kicks up shrine dust
+      for (let i = 0; i < 6; i++) world.particles.push({ x: f.x + (world.rng() - 0.5) * f.def.width * 1.3, y: STAGE.floorY - 5, vx: (world.rng() - 0.5) * 190, vy: -30 - world.rng() * 70, life: 0.34 + world.rng() * 0.22, max: 0.55, size: 5.5 + world.rng() * 3.5, colour: '#cbb59a' });
+    }
+  } else f.onGround = false;
   f.x = Math.max(STAGE.leftWall + f.def.width / 2, Math.min(STAGE.rightWall - f.def.width / 2, f.x));
   const minGap = (f.def.width + foe.def.width) / 2 + 6;
   if (Math.abs(foe.x - f.x) < minGap && Math.abs(foe.y - f.y) < 120) f.x = foe.x - Math.sign(f.x - foe.x || f.facing) * minGap;

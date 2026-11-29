@@ -71,6 +71,15 @@ function drawShrine(ctx, world) {
   ctx.fillStyle = '#5e1620'; ctx.fillRect(396, 274, 488, 8);
   ctx.fillStyle = '#e0454f'; ctx.fillRect(622, 218, 36, 64);
   ctx.fillStyle = '#8f1f2a'; ctx.fillRect(640, 218, 18, 64);
+  // Wood grain: faint dark strokes running down the pillars and
+  // along the beams, so the vermilion reads as timber, not plastic.
+  ctx.strokeStyle = 'rgba(70,12,18,0.4)'; ctx.lineWidth = 2;
+  for (const px of [408, 842]) for (const go of [3, 8]) { ctx.beginPath(); ctx.moveTo(px + go, 226); ctx.quadraticCurveTo(px + go + 2, 360, px + go, 506); ctx.stroke(); }
+  ctx.beginPath(); ctx.moveTo(372, 188); ctx.lineTo(908, 186); ctx.moveTo(380, 198); ctx.lineTo(900, 200); ctx.moveTo(410, 264); ctx.lineTo(870, 262); ctx.stroke();
+  // A warm sheen across the courtyard stones, lantern-light pooling.
+  const sheen = ctx.createLinearGradient(0, base, 0, base + 52);
+  sheen.addColorStop(0, 'rgba(255,180,100,0.13)'); sheen.addColorStop(1, 'rgba(255,180,100,0)');
+  ctx.fillStyle = sheen; ctx.fillRect(0, base, STAGE.width, 52);
   // Side shrine roofs.
   for (const sx of [92, 1022]) {
     ctx.fillStyle = '#241d33'; ctx.beginPath(); ctx.moveTo(sx, 452); ctx.lineTo(sx + 83, 392); ctx.lineTo(sx + 166, 452); ctx.closePath(); ctx.fill();
@@ -100,6 +109,10 @@ function drawShrine(ctx, world) {
     ctx.fillStyle = 'rgba(214,120,160,0.5)'; // shadowed undersides of the blossom masses
     for (const [ox, oy, r] of [[30, 322, 34], [92, 292, 40], [140, 322, 30]]) { ctx.beginPath(); ctx.arc(tx + ox, oy, r, 0, 6.29); ctx.fill(); }
     ctx.strokeStyle = 'rgba(42,28,38,0.8)'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(tx + 62, 336); ctx.quadraticCurveTo(tx + 96, 300, tx + 128, 292); ctx.stroke(); // a branch into the blossom
+    // Petal speckle, so the canopy reads as blossom clusters and not
+    // as plain pink circles: bright flecks on top, deep flecks below.
+    for (const [ox, oy, r] of [[16, 262, 4.6], [52, 238, 3.8], [88, 226, 4.4], [126, 268, 3.6], [150, 302, 4.2], [70, 292, 3.4], [30, 300, 3.2], [108, 300, 3.8]]) { ctx.fillStyle = 'rgba(255,236,244,0.65)'; ctx.beginPath(); ctx.arc(tx + ox, oy, r, 0, 6.29); ctx.fill(); }
+    for (const [ox, oy, r] of [[24, 330, 4], [84, 318, 4.6], [138, 330, 3.6], [58, 342, 3.4]]) { ctx.fillStyle = 'rgba(176,80,120,0.5)'; ctx.beginPath(); ctx.arc(tx + ox, oy, r, 0, 6.29); ctx.fill(); }
   }
 }
 
@@ -346,10 +359,16 @@ function drawSlash(ctx, shX, shY, f, dir) {
   const a = f.attack, heavy = a.kind !== 'light';
   const base = f.def.id === 'akae' ? '190,240,255' : '255,190,90';
   ctx.lineCap = 'round';
-  for (const [scale, width, alpha] of [[0.86, heavy ? 26 : 16, 0.35], [0.95, heavy ? 13 : 8, 0.65], [1.02, 4.5, 0.95]]) {
+  ctx.save();
+  ctx.shadowColor = `rgba(${base},0.85)`; ctx.shadowBlur = heavy ? 22 : 13; // the swing glows
+  for (const [scale, width, alpha] of [[0.86, heavy ? 30 : 18, 0.4], [0.95, heavy ? 15 : 9, 0.7], [1.02, 5, 0.95]]) {
     ctx.strokeStyle = `rgba(${base},${alpha})`; ctx.lineWidth = width;
     ctx.beginPath(); ctx.arc(shX, shY, a.range * scale, dir > 0 ? -0.95 : 2.15, dir > 0 ? 0.75 : 3.9); ctx.stroke();
   }
+  ctx.restore();
+  // A white-hot core down the middle of the arc.
+  ctx.strokeStyle = 'rgba(255,255,255,0.95)'; ctx.lineWidth = heavy ? 3.4 : 2.4;
+  ctx.beginPath(); ctx.arc(shX, shY, a.range * 0.98, dir > 0 ? -0.9 : 2.2, dir > 0 ? 0.7 : 3.85); ctx.stroke();
   ctx.strokeStyle = `rgba(255,255,255,${heavy ? 0.8 : 0.55})`; ctx.lineWidth = 2.5;
   for (const off of [-14, 0, 14]) { ctx.beginPath(); ctx.arc(shX, shY + off, a.range * 1.08, dir > 0 ? -0.7 : 2.4, dir > 0 ? 0.5 : 3.65); ctx.stroke(); }
   if (a.kind === 'special') {
@@ -397,6 +416,15 @@ function drawProjectiles(ctx, world) {
       ctx.quadraticCurveTo(pr.x, base - H * (fy + 0.06), pr.x + dir * Wd * len * 0.5, base - H * (fy - 0.02));
       ctx.stroke();
     }
+    // A blue glow along the crest, so the wave carries light with it.
+    ctx.save();
+    ctx.shadowColor = 'rgba(90,190,255,0.9)'; ctx.shadowBlur = 22;
+    ctx.strokeStyle = 'rgba(140,220,255,0.55)'; ctx.lineWidth = 12;
+    ctx.beginPath();
+    ctx.moveTo(pr.x - dir * Wd * 0.16, base - H * 0.91);
+    ctx.quadraticCurveTo(pr.x + dir * Wd * 0.1, base - H * 1.05, pr.x + dir * Wd * 0.42, base - H * 1.0);
+    ctx.stroke();
+    ctx.restore();
     // Foam: a bright cap over the crest and around the lip.
     ctx.strokeStyle = 'rgba(255,255,255,0.95)'; ctx.lineWidth = 10;
     ctx.beginPath();
@@ -423,7 +451,20 @@ function drawProjectiles(ctx, world) {
       ctx.beginPath(); ctx.arc(pr.x + dir * Wd * ox, base - 6, r, 0, 6.29); ctx.fill();
     }
   }
-  for (const p of world.particles) { ctx.globalAlpha = Math.max(0, p.life / p.max); ctx.fillStyle = p.colour; ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, 6.29); ctx.fill(); ctx.globalAlpha = 1; }
+  for (const p of world.particles) {
+    ctx.globalAlpha = Math.max(0, p.life / p.max); ctx.fillStyle = p.colour; ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, 6.29); ctx.fill();
+    if (p.size >= 5 && p.colour !== '#cbb59a') { // hit sparks get star spikes, dust stays soft
+      ctx.strokeStyle = p.colour; ctx.lineWidth = 2;
+      const L = p.size * (1.6 + p.life / p.max);
+      ctx.beginPath();
+      ctx.moveTo(p.x - L, p.y); ctx.lineTo(p.x + L, p.y);
+      ctx.moveTo(p.x, p.y - L); ctx.lineTo(p.x, p.y + L);
+      ctx.moveTo(p.x - L * 0.7, p.y - L * 0.7); ctx.lineTo(p.x + L * 0.7, p.y + L * 0.7);
+      ctx.moveTo(p.x - L * 0.7, p.y + L * 0.7); ctx.lineTo(p.x + L * 0.7, p.y - L * 0.7);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
 }
 
 function bar(ctx, x, y, w, frac, colour, flip) {
@@ -434,11 +475,43 @@ function bar(ctx, x, y, w, frac, colour, flip) {
   ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(flip ? x + w - fw : x, y + 3, fw, 6);
 }
 
+// A small round portrait chip: each fighter's face in miniature, so
+// the HUD carries who is who at a glance, the way the big games do.
+function drawPortrait(ctx, f, cx, cy) {
+  ctx.save();
+  ctx.beginPath(); ctx.arc(cx, cy, 21, 0, 6.29); ctx.clip();
+  ctx.fillStyle = '#2a2138'; ctx.fillRect(cx - 21, cy - 21, 42, 42);
+  const c = f.def.colours;
+  if (f.def.id === 'akae') {
+    ctx.fillStyle = c.hair; ctx.fillRect(cx - 21, cy - 21, 42, 26);
+    ctx.fillStyle = c.skin; ctx.beginPath(); ctx.arc(cx, cy + 3, 11.5, 0, 6.29); ctx.fill();
+    ctx.fillStyle = c.hair; ctx.beginPath(); ctx.arc(cx, cy - 1, 12, 3.4, 6.1); ctx.fill();
+    ctx.fillStyle = '#221a20'; ctx.beginPath(); ctx.arc(cx + 4, cy + 4, 1.9, 0, 6.29); ctx.fill(); ctx.beginPath(); ctx.arc(cx + 9, cy + 4, 1.9, 0, 6.29); ctx.fill();
+    ctx.fillStyle = c.accent; ctx.beginPath(); ctx.moveTo(cx - 9, cy - 13); ctx.lineTo(cx - 17, cy - 19); ctx.lineTo(cx - 14, cy - 9); ctx.closePath(); ctx.fill(); // ribbon
+    ctx.fillStyle = c.main; ctx.fillRect(cx - 13, cy + 12, 26, 10);
+    ctx.fillStyle = c.accent; ctx.fillRect(cx - 13, cy + 19, 26, 3.4);
+  } else {
+    ctx.fillStyle = c.hair; ctx.fillRect(cx - 21, cy - 21, 42, 15);
+    ctx.fillStyle = '#d23b2e'; rr(ctx, cx - 11, cy - 8, 22, 21, 6); ctx.fill();
+    ctx.fillStyle = '#efe3c2';
+    ctx.beginPath(); ctx.moveTo(cx - 8, cy - 7); ctx.lineTo(cx - 14, cy - 17); ctx.lineTo(cx - 3, cy - 10); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(cx + 8, cy - 7); ctx.lineTo(cx + 14, cy - 17); ctx.lineTo(cx + 3, cy - 10); ctx.closePath(); ctx.fill(); // horns
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(cx - 5, cy + 1, 4.6, 3, 0, 0, 6.29); ctx.fill(); ctx.beginPath(); ctx.ellipse(cx + 5, cy + 1, 4.6, 3, 0, 0, 6.29); ctx.fill();
+    ctx.fillStyle = '#14100c'; ctx.beginPath(); ctx.arc(cx - 4, cy + 1, 1.7, 0, 6.29); ctx.fill(); ctx.beginPath(); ctx.arc(cx + 6, cy + 1, 1.7, 0, 6.29); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(cx - 6, cy + 9); ctx.lineTo(cx - 3, cy + 9); ctx.lineTo(cx - 4.6, cy + 13); ctx.closePath(); ctx.fill(); ctx.beginPath(); ctx.moveTo(cx + 3, cy + 9); ctx.lineTo(cx + 6, cy + 9); ctx.lineTo(cx + 4.6, cy + 13); ctx.closePath(); ctx.fill(); // fangs
+    ctx.fillStyle = c.skin; ctx.fillRect(cx - 21, cy + 14, 42, 8);
+  }
+  ctx.restore();
+  ctx.strokeStyle = 'rgba(255,233,189,0.75)'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(cx, cy, 21, 0, 6.29); ctx.stroke();
+}
+
 function drawHUD(ctx, world) {
   const [a, b] = world.fighters;
   ctx.textBaseline = 'middle';
-  bar(ctx, 48, 34, 500, a.hp / 100, a.hp > 30 ? '#57d977' : '#e0454f', false);
-  bar(ctx, 732, 34, 500, b.hp / 100, b.hp > 30 ? '#57d977' : '#e0454f', true);
+  bar(ctx, 80, 34, 468, a.hp / 100, a.hp > 30 ? '#57d977' : '#e0454f', false);
+  bar(ctx, 732, 34, 468, b.hp / 100, b.hp > 30 ? '#57d977' : '#e0454f', true);
+  drawPortrait(ctx, a, 32, 49);
+  drawPortrait(ctx, b, 1248, 49);
   // Spirit meters under the health bars.
   bar(ctx, 48, 76, 340, a.meter / 100, '#39b6ff', false);
   bar(ctx, 892, 76, 340, b.meter / 100, '#39b6ff', true);
@@ -475,6 +548,14 @@ export function draw(ctx, world) {
   for (const f of world.fighters) if (f.state === 'attack' && f.attack) drawSlash(ctx, f.x + (f.state === 'attack' ? f.facing * 10 : 0), STAGE.floorY + f.y - f.def.height * 0.72, f, f.facing);
   drawProjectiles(ctx, world); drawPetals(ctx, world);
   ctx.restore();
+  // A special move's first instant washes the frame edges red, the
+  // way the big games flash a cut-in when a super lands.
+  if (world.lastHit && world.lastHit.life > 0.62 && (world.lastHit.text === 'Iaido Flash' || world.lastHit.text === 'Earthsplit Wave')) {
+    const fa = Math.min(1, (world.lastHit.life - 0.62) / 0.28) * 0.5;
+    const vg = ctx.createRadialGradient(640, 360, 330, 640, 360, 760);
+    vg.addColorStop(0, 'rgba(190,30,40,0)'); vg.addColorStop(1, `rgba(190,30,40,${fa})`);
+    ctx.fillStyle = vg; ctx.fillRect(0, 0, STAGE.width, STAGE.height);
+  }
   if (world.phase !== PHASE.TITLE) drawHUD(ctx, world);
   if (world.phase === PHASE.TITLE) {
     // The fighters stand at the edges (see the title scene) and the

@@ -41,6 +41,6 @@ export function stageShot(world, name) {
   // menu in the middle, so each reads as a presenting opponent rather
   // than as decoration behind the text.
   world.phase = PHASE.TITLE;
-  world.fighters[0].x = 208; world.fighters[1].x = 1072;
+  world.fighters[0].x = 180; world.fighters[1].x = 1100;
   world.fighters[0].facing = 1; world.fighters[1].facing = -1;
 }
