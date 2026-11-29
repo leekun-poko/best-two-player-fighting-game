@@ -32,8 +32,12 @@ function drawSpriteFighter(ctx, f, spr, poseName, P) {
   if (flash) ctx.filter = 'brightness(2.4) saturate(0.25)';
   if (poseName === 'ko') {
     const sw = h * 1.3, sh = sw * spr.naturalHeight / spr.naturalWidth;
-    ctx.translate(f.x, groundY + 8);
+    ctx.translate(f.x, groundY + 12);
     if (dir < 0) ctx.scale(-1, 1);
+    // A wide contact shadow the full length of the fallen body, so
+    // it lies on the stones instead of hovering over them.
+    ctx.fillStyle = 'rgba(10,5,15,0.45)';
+    ctx.beginPath(); ctx.ellipse(0, 2, sw * 0.48, 11, 0, 0, 6.29); ctx.fill();
     ctx.drawImage(spr, -sw / 2, -sh, sw, sh);
   } else {
     const bob = f.state === 'walk' ? Math.sin(f.walkPhase) * 3 : 0;
@@ -497,8 +501,21 @@ function drawProjectiles(ctx, world) {
     if (artReady(ART.wave)) {
       const sw = Wd * 1.5, sh = H * 1.12;
       ctx.save();
-      ctx.translate(pr.x, base + 4);
+      ctx.translate(pr.x, base + 10);
       if (dir < 0) ctx.scale(-1, 1);
+      // Grounding: a wet contact patch under the wave, and foam
+      // bursting where its root meets the stones, so the wave rises
+      // out of the ground instead of floating above it.
+      ctx.fillStyle = 'rgba(8,20,40,0.35)';
+      ctx.beginPath(); ctx.ellipse(0, 0, sw * 0.52, 9, 0, 0, 6.29); ctx.fill();
+      ctx.fillStyle = 'rgba(238,250,255,0.85)';
+      for (const [ox, w2, hh] of [[-0.34, 40, 8], [-0.2, 30, 6.4], [-0.44, 26, 6], [0.1, 34, 6], [0.3, 26, 5.4]]) {
+        ctx.beginPath(); ctx.ellipse(sw * ox, -2, w2, hh, 0, 0, 6.29); ctx.fill();
+      }
+      ctx.fillStyle = 'rgba(240,252,255,0.9)';
+      for (const [ox, oy, s] of [[-0.36, 0.1, 4], [-0.28, 0.16, 3.2], [-0.42, 0.06, 3], [-0.18, 0.12, 2.8]]) {
+        ctx.beginPath(); ctx.arc(sw * ox, -sh * oy, s, 0, 6.29); ctx.fill();
+      }
       // Surge ghosts: two fainter copies trailing behind the wave.
       for (const [back, al, sc] of [[30, 0.22, 0.94], [58, 0.11, 0.88]]) {
         ctx.globalAlpha = al;
