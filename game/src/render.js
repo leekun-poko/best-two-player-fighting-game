@@ -18,7 +18,7 @@ const ART = { stage: null, akae: {}, goro: {} };
 if (typeof Image !== 'undefined') {
   const load = (src) => { const im = new Image(); im.src = src; return im; };
   ART.stage = load('assets/stage.jpg');
-  for (const id of ['akae', 'goro']) for (const pose of ['idle', 'strike', 'hit', 'ko']) ART[id][pose] = load(`assets/${id}-${pose}.png`);
+  for (const id of ['akae', 'goro']) for (const pose of ['idle', 'strike', 'hit', 'ko', 'windup', 'jump']) ART[id][pose] = load(`assets/${id}-${pose}.png`);
   ART.wave = load('assets/wave.png');
   ART.faceAkae = load('assets/face-akae.png');
   ART.faceGoro = load('assets/face-goro.png');
@@ -46,6 +46,14 @@ function drawSpriteFighter(ctx, f, spr, poseName, P) {
     const sh = h * 1.05, sw = sh * spr.naturalWidth / spr.naturalHeight;
     ctx.translate(f.x + lunge, groundY + dip + bob);
     if (dir !== ART_FACES[f.def.id]) ctx.scale(-1, 1);
+    if (poseName === 'hit') {
+      // The hit poses stand on one foot, off-centre in the frame:
+      // a contact shadow right under that foot keeps the recoil
+      // planted on the stones instead of hovering.
+      const contact = { akae: 0.234, goro: -0.247 }[f.def.id] || 0;
+      ctx.fillStyle = 'rgba(10,5,15,0.5)';
+      ctx.beginPath(); ctx.ellipse(sw * contact, -1, 27, 6, 0, 0, 6.29); ctx.fill();
+    }
     ctx.drawImage(spr, -sw / 2, -sh, sw, sh);
   }
   ctx.restore();
@@ -173,15 +181,19 @@ function drawFighter(ctx, f) {
   // Shadow.
   ctx.fillStyle = 'rgba(10,5,15,0.42)'; ctx.beginPath(); ctx.ellipse(cx, STAGE.floorY + 9, f.def.width * 1.05, 12, 0, 0, 6.29); ctx.fill();
   // Painted-sprite path (the art-assets build): pick the pose that
-  // matches the fighter's state right now; the strike pose takes
-  // over once the swing is committed, the idle pose covers windup.
+  // matches the fighter's state right now — the windup pose covers
+  // a swing's startup, the strike pose takes over once the swing
+  // is committed, and the jump pose covers airborne frames.
   {
     let wind = 0;
     if (f.state === 'attack' && f.attack) { const a = f.attack; wind = a.elapsed < a.startup ? -0.55 : 1; }
-    const poseName = f.state === 'ko' ? 'ko' : f.state === 'hit' ? 'hit' : (f.state === 'attack' && f.attack && wind > -0.2) ? 'strike' : 'idle';
+    const poseName = f.state === 'ko' ? 'ko' : f.state === 'hit' ? 'hit'
+      : f.y < -4 ? 'jump'
+      : (f.state === 'attack' && f.attack && wind <= -0.2) ? 'windup'
+      : (f.state === 'attack' && f.attack && wind > -0.2) ? 'strike' : 'idle';
     const spr = ART[f.def.id] && ART[f.def.id][poseName];
     if (artReady(spr)) {
-      const lunge = poseName === 'strike' ? dir * 22 : 0, dip = poseName === 'strike' ? h * 0.022 : 0;
+      const lunge = poseName === 'strike' ? dir * 22 : poseName === 'windup' ? -dir * 8 : 0, dip = poseName === 'strike' ? h * 0.022 : 0;
       drawSpriteFighter(ctx, f, spr, poseName, { groundY, h, dir, flash, lunge, dip });
       if (f.blocking) { ctx.strokeStyle = 'rgba(140,220,255,0.95)'; ctx.lineWidth = 7; ctx.beginPath(); ctx.arc(cx + dir * f.def.width * 0.75, groundY - h * 0.52, h * 0.3, -1.2, 1.2); ctx.stroke(); }
       return;
@@ -422,7 +434,7 @@ function drawSlash(ctx, shX, shY, f, dir) {
   const base = akae ? '170,235,255' : '255,160,70';
   const deep = akae ? '70,150,255' : '255,90,30';
   const a0 = dir > 0 ? -1.06 : 2.04, a1 = dir > 0 ? 0.9 : 4.0;
-  const R = a.range * 1.24, thick = heavy ? 60 : 38;
+  const R = a.range * 1.38, thick = heavy ? 68 : 44;
   ctx.lineCap = 'round';
   const crescent = (r, t) => {
     ctx.beginPath();
@@ -502,7 +514,7 @@ function drawProjectiles(ctx, world) {
     // an attack rushing at the opponent. The vector wave below
     // remains the fallback until the image has loaded.
     if (artReady(ART.wave)) {
-      const sh = 298 * (1 + 0.03 * Math.sin(world.time * 9 + pr.x * 0.045));
+      const sh = 326 * (1 + 0.03 * Math.sin(world.time * 9 + pr.x * 0.045));
       const sw = sh * (ART.wave.naturalWidth / ART.wave.naturalHeight);
       ctx.save();
       ctx.translate(pr.x, base + 10);
@@ -800,6 +812,9 @@ export function draw(ctx, world) {
   // Swing arcs are drawn over both bodies so a hit reads on top.
   for (const f of world.fighters) if (f.state === 'attack' && f.attack) drawSlash(ctx, f.x + (f.state === 'attack' ? f.facing * 10 : 0), STAGE.floorY + f.y - f.def.height * 0.72, f, f.facing);
   drawProjectiles(ctx, world); drawPetals(ctx, world);
+  // A whisper of the stage's own dusk over everything, so the
+  // painted sprites and the painted stage share one light.
+  ctx.fillStyle = 'rgba(255,166,77,0.05)'; ctx.fillRect(0, 0, STAGE.width, STAGE.height);
   ctx.restore();
   // A special move's first instant washes the frame edges red, the
   // way the big games flash a cut-in when a super lands.
