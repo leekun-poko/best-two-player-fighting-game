@@ -484,8 +484,8 @@ export function draw(ctx, world) {
     bigText(ctx, 'SHRINEFALL', 218, 100, '#fff3d6'); bigText(ctx, 'DUEL', 306, 100, '#ff5d6c');
     ctx.font = '700 25px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#ffe9bd';
     ctx.fillText('Two fighters. One shrine at dusk. First to take two rounds.', 640, 382);
-    ctx.fillStyle = 'rgba(10,6,20,0.62)'; rr(ctx, 368, 416, 544, 252, 16); ctx.fill();
-    ctx.strokeStyle = 'rgba(255,233,189,0.35)'; ctx.lineWidth = 2; rr(ctx, 368, 416, 544, 252, 16); ctx.stroke();
+    ctx.fillStyle = 'rgba(10,6,20,0.62)'; rr(ctx, 376, 416, 528, 252, 16); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,233,189,0.35)'; ctx.lineWidth = 2; rr(ctx, 376, 416, 528, 252, 16); ctx.stroke();
     ctx.font = '800 23px system-ui, sans-serif'; ctx.fillStyle = '#fff';
     ctx.fillText('Press 1 - one player vs the guardian AI', 640, 458);
     ctx.fillText('Press 2 - two players, one keyboard', 640, 496);
