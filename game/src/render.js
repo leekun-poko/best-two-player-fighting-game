@@ -530,13 +530,25 @@ function drawProjectiles(ctx, world) {
       // the stone surface: irregular white clusters where the water
       // crashes onto the slabs, and thin runnels running forward
       // across the stone. No flat band anywhere.
-      ctx.fillStyle = 'rgba(240,252,255,0.92)';
-      for (const [ox, oy, s] of [[-0.4, -6, 7], [-0.3, -9, 9], [-0.18, -5, 6], [-0.08, -10, 8], [0.04, -6, 7], [0.16, -9, 9], [0.28, -5, 6], [0.38, -8, 7.4], [0.47, -5, 5]]) {
-        // Each cluster is three overlapping blobs, so the foam reads
-        // as churned water, never as a row of separate dots.
-        ctx.beginPath(); ctx.arc(sw * ox, oy, s, 0, 6.29); ctx.fill();
-        ctx.beginPath(); ctx.arc(sw * ox - s * 0.75, oy + s * 0.3, s * 0.62, 0, 6.29); ctx.fill();
-        ctx.beginPath(); ctx.arc(sw * ox + s * 0.8, oy + s * 0.22, s * 0.55, 0, 6.29); ctx.fill();
+      // Root foam built like the wave's own painted foam: ragged
+      // merged masses — several squashed, rotated blobs of uneven
+      // size and weight per cluster, with lace edges, small
+      // satellite droplets and short foam streaks — never a row of
+      // round white dots.
+      for (const [ox, oy, s, seed] of [[-0.4, -6, 8, 1], [-0.3, -9, 10.5, 2], [-0.18, -5, 6.5, 3], [-0.08, -10, 9, 4], [0.04, -6, 7.5, 5], [0.16, -9, 10, 6], [0.28, -5, 6.8, 7], [0.38, -8, 8.4, 8], [0.47, -5, 5.6, 9]]) {
+        const bx = sw * ox;
+        for (let k = 0; k < 5; k++) {
+          const dx = Math.sin(seed * 12.9 + k * 47.3) * s * 0.85, dy = Math.cos(seed * 7.7 + k * 29.1) * s * 0.34;
+          const rx = s * (0.42 + 0.3 * Math.abs(Math.sin(seed * 3.1 + k * 13.7))), ry = rx * (0.52 + 0.2 * Math.abs(Math.cos(seed * 5.3 + k * 7.9)));
+          ctx.fillStyle = `rgba(240,252,255,${0.5 + 0.42 * Math.abs(Math.sin(seed * 9.4 + k * 3.3))})`;
+          ctx.beginPath(); ctx.ellipse(bx + dx, oy + dy, rx, ry, Math.sin(seed + k) * 0.7, 0, 6.29); ctx.fill();
+        }
+        ctx.fillStyle = 'rgba(240,252,255,0.85)';
+        for (let k = 0; k < 3; k++) {
+          ctx.beginPath(); ctx.arc(bx + Math.sin(seed * 21.7 + k * 51.3) * s * 1.5, oy + Math.cos(seed * 13.1 + k * 37.7) * s * 0.4, 1.1 + Math.abs(Math.sin(seed * 4.7 + k)) * 1.5, 0, 6.29); ctx.fill();
+        }
+        ctx.strokeStyle = 'rgba(240,252,255,0.55)'; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(bx - s * 1.1, oy + 1.5); ctx.quadraticCurveTo(bx, oy - s * 0.5, bx + s * (0.9 + 0.3 * Math.sin(seed * 6.1)), oy + 1); ctx.stroke();
       }
       ctx.fillStyle = 'rgba(200,235,255,0.5)';
       for (const [ox, oy, w2] of [[0.3, 7, 44], [0.48, 11, 30], [-0.24, 8, 34], [0.12, 13, 22]]) {
@@ -810,7 +822,7 @@ export function draw(ctx, world) {
   // Fighters sorted so the jumping one does not clip oddly.
   for (const f of [...world.fighters].sort((p, q) => p.y - q.y)) drawFighter(ctx, f);
   // Swing arcs are drawn over both bodies so a hit reads on top.
-  for (const f of world.fighters) if (f.state === 'attack' && f.attack) drawSlash(ctx, f.x + (f.state === 'attack' ? f.facing * 10 : 0), STAGE.floorY + f.y - f.def.height * 0.72, f, f.facing);
+  for (const f of world.fighters) if (f.state === 'attack' && f.attack && f.attack.elapsed >= f.attack.startup) drawSlash(ctx, f.x + (f.state === 'attack' ? f.facing * 10 : 0), STAGE.floorY + f.y - f.def.height * 0.72, f, f.facing);
   drawProjectiles(ctx, world); drawPetals(ctx, world);
   // A whisper of the stage's own dusk over everything, so the
   // painted sprites and the painted stage share one light.
