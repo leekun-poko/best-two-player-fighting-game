@@ -21,6 +21,15 @@ function drawSky(ctx, world) {
   sun.addColorStop(0, 'rgba(255,214,140,0.95)'); sun.addColorStop(0.25, 'rgba(255,170,90,0.55)'); sun.addColorStop(1, 'rgba(255,170,90,0)');
   ctx.fillStyle = sun; ctx.fillRect(240, 120, 800, 560);
   ctx.fillStyle = '#ffd98c'; ctx.beginPath(); ctx.arc(640, 470, 62, 0, 6.29); ctx.fill();
+  ctx.fillStyle = 'rgba(255,240,200,0.5)'; ctx.beginPath(); ctx.arc(622, 452, 26, 0, 6.29); ctx.fill(); // sun's bright core
+  // Thin dusk clouds crossing the sky, lit from below.
+  for (const [cy, cw, ca] of [[150, 420, 0.16], [215, 300, 0.12], [110, 240, 0.1]]) {
+    ctx.fillStyle = `rgba(46,26,54,${ca + 0.1})`; ctx.beginPath(); ctx.ellipse(640 + (cy - 150), cy, cw, 13, 0, 0, 6.29); ctx.fill();
+    ctx.fillStyle = `rgba(255,170,110,${ca})`; ctx.beginPath(); ctx.ellipse(640 + (cy - 150), cy + 9, cw * 0.94, 6, 0, 0, 6.29); ctx.fill();
+  }
+  // A few early stars in the darkest band.
+  ctx.fillStyle = 'rgba(255,255,255,0.5)';
+  for (const [sx, sy] of [[90, 60], [240, 130], [420, 44], [880, 70], [1080, 120], [1210, 52], [700, 96], [60, 170]]) { ctx.fillRect(sx, sy, 2.4, 2.4); }
   // Distant mountain ridges, two layers.
   ctx.fillStyle = '#4a2c50'; ctx.beginPath(); ctx.moveTo(0, 500);
   for (const [x, y] of [[140, 420], [300, 470], [470, 405], [640, 460], [820, 410], [990, 465], [1140, 425], [1280, 475]]) ctx.lineTo(x, y);
@@ -28,6 +37,9 @@ function drawSky(ctx, world) {
   ctx.fillStyle = '#33203d'; ctx.beginPath(); ctx.moveTo(0, 545);
   for (const [x, y] of [[180, 480], [380, 525], [600, 478], [830, 528], [1060, 485], [1280, 530]]) ctx.lineTo(x, y);
   ctx.lineTo(1280, 620); ctx.lineTo(0, 620); ctx.fill();
+  // Snow-dust highlights on the near ridge's crests (dusk light catching).
+  ctx.strokeStyle = 'rgba(255,190,140,0.35)'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(150, 487); ctx.lineTo(180, 480); ctx.lineTo(215, 490); ctx.moveTo(565, 486); ctx.lineTo(600, 478); ctx.lineTo(640, 490); ctx.moveTo(1028, 492); ctx.lineTo(1060, 485); ctx.lineTo(1092, 494); ctx.stroke();
 }
 
 function drawShrine(ctx, world) {
@@ -37,12 +49,28 @@ function drawShrine(ctx, world) {
   ctx.fillStyle = '#57496b'; ctx.fillRect(0, base, STAGE.width, 14);
   ctx.strokeStyle = 'rgba(0,0,0,0.25)'; ctx.lineWidth = 3;
   for (let x = 60; x < STAGE.width; x += 150) { ctx.beginPath(); ctx.moveTo(x, base + 16); ctx.lineTo(x - 22, STAGE.height); ctx.stroke(); }
+  // Per-slab shading, a lit front edge, and hairline cracks.
+  for (let i = 0; i < 9; i++) { if (i % 2) { ctx.fillStyle = 'rgba(255,220,180,0.05)'; ctx.fillRect(i * 150 - 20, base + 16, 148, STAGE.height - base); } }
+  ctx.fillStyle = 'rgba(255,200,150,0.35)'; ctx.fillRect(0, base, STAGE.width, 3);
+  ctx.strokeStyle = 'rgba(0,0,0,0.3)'; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.moveTo(300, base + 44); ctx.lineTo(322, base + 62); ctx.lineTo(318, base + 84); ctx.moveTo(940, base + 30); ctx.lineTo(922, base + 52); ctx.stroke();
+  // Fallen petals resting on the stones.
+  ctx.fillStyle = 'rgba(250,180,205,0.55)';
+  for (const [px, py] of [[180, 660], [420, 690], [700, 668], [980, 694], [1150, 656], [560, 706], [60, 700]]) { ctx.beginPath(); ctx.ellipse(px, py, 7, 3.6, 0.4, 0, 6.29); ctx.fill(); }
   // The great torii gate, centre back — the stage's one big symbol.
-  ctx.fillStyle = '#a02330';
-  ctx.fillRect(408, 218, 30, 300); ctx.fillRect(842, 218, 30, 300);
+  // Pillars get a lit face and a shaded face; beams get undersides.
+  for (const px of [408, 842]) {
+    ctx.fillStyle = '#c62f3b'; ctx.fillRect(px, 218, 13, 300);
+    ctx.fillStyle = '#8f1f2a'; ctx.fillRect(px + 13, 218, 17, 300);
+    ctx.fillStyle = '#5e1620'; ctx.fillRect(px - 4, 512, 38, 10); // stone foot
+  }
   ctx.fillStyle = '#c62f3b'; rr(ctx, 356, 176, 568, 42, 10); ctx.fill();
+  ctx.fillStyle = '#7e1a24'; ctx.fillRect(356, 206, 568, 12); // top beam underside
+  ctx.fillStyle = 'rgba(255,190,150,0.4)'; ctx.fillRect(356, 178, 568, 5); // dusk light on the top edge
   ctx.fillStyle = '#8f1f2a'; rr(ctx, 396, 252, 488, 30, 8); ctx.fill();
+  ctx.fillStyle = '#5e1620'; ctx.fillRect(396, 274, 488, 8);
   ctx.fillStyle = '#e0454f'; ctx.fillRect(622, 218, 36, 64);
+  ctx.fillStyle = '#8f1f2a'; ctx.fillRect(640, 218, 18, 64);
   // Side shrine roofs.
   for (const sx of [92, 1022]) {
     ctx.fillStyle = '#241d33'; ctx.beginPath(); ctx.moveTo(sx, 452); ctx.lineTo(sx + 83, 392); ctx.lineTo(sx + 166, 452); ctx.closePath(); ctx.fill();
@@ -56,7 +84,10 @@ function drawShrine(ctx, world) {
     glow.addColorStop(0, 'rgba(255,190,90,0.8)'); glow.addColorStop(1, 'rgba(255,190,90,0)');
     ctx.fillStyle = glow; ctx.fillRect(lx - 62, ly - 62, 124, 124);
     ctx.fillStyle = '#ffcf7d'; rr(ctx, lx - 17, ly - 24, 34, 48, 12); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.55)'; rr(ctx, lx - 17, ly - 24, 12, 48, 10); ctx.fill(); // paper lit on one side
+    ctx.fillStyle = 'rgba(190,90,30,0.35)'; ctx.fillRect(lx + 6, ly - 24, 11, 48); // shaded side
     ctx.fillStyle = '#c62f3b'; ctx.fillRect(lx - 17, ly - 24, 34, 8); ctx.fillRect(lx - 17, ly + 16, 34, 8);
+    ctx.fillStyle = '#8f1f2a'; ctx.fillRect(lx - 19, ly - 28, 38, 5); ctx.fillRect(lx - 19, ly + 23, 38, 5); // caps
     ctx.strokeStyle = 'rgba(20,10,20,0.7)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(lx, 218); ctx.lineTo(lx, ly - 24); ctx.stroke();
   }
   // Cherry trees framing the stage.
@@ -66,6 +97,9 @@ function drawShrine(ctx, world) {
     for (const [ox, oy, r] of [[20, 300, 52], [80, 268, 62], [130, 306, 46], [58, 226, 44]]) { ctx.beginPath(); ctx.arc(tx + ox, oy, r, 0, 6.29); ctx.fill(); }
     ctx.fillStyle = 'rgba(255,205,225,0.85)';
     for (const [ox, oy, r] of [[48, 282, 34], [104, 252, 30]]) { ctx.beginPath(); ctx.arc(tx + ox, oy, r, 0, 6.29); ctx.fill(); }
+    ctx.fillStyle = 'rgba(214,120,160,0.5)'; // shadowed undersides of the blossom masses
+    for (const [ox, oy, r] of [[30, 322, 34], [92, 292, 40], [140, 322, 30]]) { ctx.beginPath(); ctx.arc(tx + ox, oy, r, 0, 6.29); ctx.fill(); }
+    ctx.strokeStyle = 'rgba(42,28,38,0.8)'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(tx + 62, 336); ctx.quadraticCurveTo(tx + 96, 300, tx + 128, 292); ctx.stroke(); // a branch into the blossom
   }
 }
 
@@ -130,9 +164,21 @@ function drawAkae(ctx, f, P) {
   ctx.closePath(); ctx.fill();
   ctx.strokeStyle = 'rgba(90,10,20,0.55)'; ctx.lineWidth = 3;
   for (const px of [-0.09, -0.03, 0.04, 0.1]) { ctx.beginPath(); ctx.moveTo(cx + h * px + lean * 0.4, hipY + 2); ctx.lineTo(cx + h * px * 1.3 + swing * 0.3, groundY - 10); ctx.stroke(); }
+  if (!flash) { // hakama shading: darker toward the hem, one lit fold
+    const hg = ctx.createLinearGradient(0, hipY, 0, groundY);
+    hg.addColorStop(0, 'rgba(60,0,10,0)'); hg.addColorStop(1, 'rgba(60,0,10,0.35)');
+    ctx.fillStyle = hg; ctx.fillRect(cx - h * 0.19, hipY, h * 0.38, groundY - hipY);
+    ctx.strokeStyle = 'rgba(255,170,170,0.35)'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(cx + dir * h * 0.07 + lean * 0.4, hipY + 4); ctx.lineTo(cx + dir * h * 0.09 + swing * 0.3, groundY - 12); ctx.stroke();
+  }
   ctx.fillStyle = '#f5efe2'; ctx.fillRect(cx - h * 0.17 - swing * 0.5, groundY - 9, h * 0.12, 7); ctx.fillRect(cx + h * 0.05 + swing * 0.5, groundY - 9, h * 0.12, 7); // tabi
   // Torso: white kimono top, crossed collar, wide sleeve on the sword arm.
   ctx.fillStyle = main; rr(ctx, cx - h * 0.115 + lean * 0.5, chestY, h * 0.23, hipY - chestY + 14, 12); ctx.fill();
+  if (!flash) { // cloth shading: shade away from the facing side, fold lines down the front
+    ctx.fillStyle = 'rgba(120,110,160,0.25)'; rr(ctx, cx - dir * h * 0.115 + lean * 0.5 + (dir > 0 ? 0 : h * 0.14), chestY + 4, h * 0.09, hipY - chestY + 6, 9); ctx.fill();
+    ctx.strokeStyle = 'rgba(120,110,160,0.4)'; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.moveTo(cx + lean * 0.5 - h * 0.05, chestY + h * 0.1); ctx.lineTo(cx + lean * 0.5 - h * 0.03, hipY - 6); ctx.moveTo(cx + lean * 0.5 + h * 0.06, chestY + h * 0.12); ctx.lineTo(cx + lean * 0.5 + h * 0.05, hipY - 6); ctx.stroke();
+  }
   ctx.strokeStyle = accent; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(cx + lean * 0.5 - 4, chestY + 6); ctx.lineTo(cx + lean * 0.5 + h * 0.05, chestY + h * 0.11); ctx.moveTo(cx + lean * 0.5 + h * 0.09, chestY + 6); ctx.lineTo(cx + lean * 0.5 + h * 0.01, chestY + h * 0.11); ctx.stroke();
   ctx.fillStyle = accent; ctx.fillRect(cx - h * 0.115 + lean * 0.5, hipY - 12, h * 0.23, 15); // obi sash
   ctx.fillRect(cx - dir * h * 0.13 + lean * 0.5, hipY - 16, 12, 22); // obi knot at her back
@@ -140,7 +186,12 @@ function drawAkae(ctx, f, P) {
   ctx.fillStyle = c.skin; ctx.beginPath(); ctx.arc(cx + lean, headY, h * 0.085, 0, 6.29); ctx.fill();
   ctx.fillStyle = flash ? '#e8e8f2' : c.hair; ctx.beginPath(); ctx.arc(cx + lean, headY - 3, h * 0.088, 3.35, 6.15); ctx.fill();
   ctx.fillRect(cx + lean - h * 0.088, headY - 4, h * 0.03, h * 0.1); // side lock
+  // Hair strands catching the dusk light, following the flow.
+  ctx.strokeStyle = 'rgba(120,130,190,0.65)'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(cx + lean - dir * 4, headY - 14); ctx.quadraticCurveTo(cx - dir * h * 0.14, groundY - h * 0.66, cx - dir * h * 0.13 - swing * 0.3, groundY - h * 0.36); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx + lean + dir * 3, headY - 18); ctx.quadraticCurveTo(cx - dir * h * 0.08, groundY - h * 0.7, cx - dir * h * 0.06, groundY - h * 0.42); ctx.stroke();
   ctx.fillStyle = accent; ctx.beginPath(); ctx.moveTo(cx + lean - dir * 2, headY - h * 0.085); ctx.lineTo(cx + lean - dir * 20, headY - h * 0.13); ctx.lineTo(cx + lean - dir * 14, headY - h * 0.06); ctx.lineTo(cx + lean - dir * 26, headY - h * 0.045); ctx.closePath(); ctx.fill(); // ribbon bow
+  if (!flash) { ctx.fillStyle = 'rgba(160,90,80,0.22)'; ctx.beginPath(); ctx.arc(cx + lean - dir * h * 0.035, headY + 3, h * 0.062, 0, 6.29); ctx.fill(); } // cheek shade
   drawFace(ctx, f, cx + lean + dir * h * 0.03, headY + 2, h * 0.032, dir);
   // Arms and katana.
   let handX = shX + dir * h * 0.16, handY = shY + h * 0.13;
@@ -219,6 +270,12 @@ function drawGoro(ctx, f, P) {
   // Head: wild black hair, red oni mask, horns, fangs, glaring eyes.
   ctx.fillStyle = flash ? '#e8e8f2' : c.hair; ctx.beginPath(); ctx.arc(cx + lean, headY - 2, h * 0.105, 0, 6.29); ctx.fill();
   ctx.fillStyle = flash ? '#fff' : '#d23b2e'; rr(ctx, cx + lean - h * 0.075, headY - h * 0.055, h * 0.15, h * 0.14, 12); ctx.fill();
+  if (!flash) { // mask shading: lit brow ridge, shadowed jaw
+    ctx.fillStyle = 'rgba(255,170,130,0.4)'; rr(ctx, cx + lean - h * 0.075, headY - h * 0.055, h * 0.15, h * 0.035, 10); ctx.fill();
+    ctx.fillStyle = 'rgba(90,10,5,0.4)'; rr(ctx, cx + lean - h * 0.075, headY + h * 0.045, h * 0.15, h * 0.04, 9); ctx.fill();
+    ctx.strokeStyle = 'rgba(20,16,24,0.55)'; ctx.lineWidth = 3; // wild hair strands over the shoulders
+    for (const hx of [-0.09, -0.05, 0.06, 0.1]) { ctx.beginPath(); ctx.moveTo(cx + lean + h * hx, headY - h * 0.02); ctx.quadraticCurveTo(cx + lean + h * hx * 1.5, headY + h * 0.07, cx + lean + h * hx * 1.3, headY + h * 0.13); ctx.stroke(); }
+  }
   ctx.fillStyle = '#efe3c2';
   ctx.beginPath(); ctx.moveTo(cx + lean - h * 0.06, headY - h * 0.05); ctx.lineTo(cx + lean - h * 0.115, headY - h * 0.125); ctx.lineTo(cx + lean - h * 0.02, headY - h * 0.075); ctx.fill();
   ctx.beginPath(); ctx.moveTo(cx + lean + h * 0.06, headY - h * 0.05); ctx.lineTo(cx + lean + h * 0.115, headY - h * 0.125); ctx.lineTo(cx + lean + h * 0.02, headY - h * 0.075); ctx.fill(); // horns
@@ -241,6 +298,10 @@ function drawGoro(ctx, f, P) {
   ctx.lineWidth = h * 0.075; ctx.beginPath(); ctx.moveTo(handX - dir * 10, handY + 8); ctx.lineTo(tipX, tipY); ctx.stroke();
   ctx.lineWidth = h * 0.045; ctx.beginPath(); ctx.moveTo(handX - dir * 10, handY + 8); ctx.lineTo(tipX, tipY); ctx.stroke();
   ctx.fillStyle = '#e8e2d2'; for (let i = 0; i < 4; i++) { const t = 0.35 + i * 0.18; ctx.beginPath(); ctx.arc(handX + (tipX - handX) * t, handY + (tipY - handY) * t - 6, 5, 0, 6.29); ctx.fill(); }
+  if (!flash) { // wood grain along the club
+    ctx.strokeStyle = 'rgba(30,16,8,0.45)'; ctx.lineWidth = 2.2;
+    for (const go of [-7, 0, 7]) { ctx.beginPath(); ctx.moveTo(handX - dir * 6, handY + 8 + go); ctx.lineTo(tipX - dir * 4, tipY + go); ctx.stroke(); }
+  }
 }
 
 // Simple readable face: two eyes and a brow line that follow the
@@ -333,6 +394,11 @@ function drawProjectiles(ctx, world) {
     for (const [ox, oy, r] of [[0.92, 0.92, 5], [1.06, 0.82, 4], [1.16, 0.68, 3.2], [0.98, 1.04, 3.6], [1.24, 0.56, 2.6], [0.84, 1.08, 3]]) {
       ctx.globalAlpha = 0.9; ctx.beginPath(); ctx.arc(pr.x + dir * Wd * ox, base - H * oy, r, 0, 6.29); ctx.fill(); ctx.globalAlpha = 1;
     }
+    // Sparkle flecks inside the face and a deep-blue leading edge.
+    ctx.fillStyle = 'rgba(255,255,255,0.5)';
+    for (const [ox, oy, r] of [[-0.2, 0.4, 3], [0.05, 0.62, 2.6], [0.18, 0.3, 2.2], [-0.05, 0.78, 2.4]]) { ctx.beginPath(); ctx.arc(pr.x + dir * Wd * ox, base - H * oy, r, 0, 6.29); ctx.fill(); }
+    ctx.strokeStyle = 'rgba(8,50,100,0.5)'; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.moveTo(pr.x + dir * Wd * 0.4, base - H * 0.58); ctx.quadraticCurveTo(pr.x + dir * Wd * 0.18, base - H * 0.34, fx, base - 4); ctx.stroke();
     // Foam churn at the base, trailing behind.
     ctx.fillStyle = 'rgba(240,252,255,0.85)';
     for (const [ox, r] of [[-0.44, 7.5], [-0.24, 5.5], [0.0, 7], [0.24, 5.5], [0.46, 6.5], [-0.6, 5], [0.62, 4.5]]) {
