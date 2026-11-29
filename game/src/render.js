@@ -505,31 +505,8 @@ function drawProjectiles(ctx, world) {
       const sh = 298 * (1 + 0.03 * Math.sin(world.time * 9 + pr.x * 0.045));
       const sw = sh * (ART.wave.naturalWidth / ART.wave.naturalHeight);
       ctx.save();
-      ctx.translate(pr.x, base + 12);
+      ctx.translate(pr.x, base + 10);
       if (dir < 0) ctx.scale(-1, 1);
-      // Water spreading over the stone floor at the wave's root:
-      // many small broken sheets at staggered offsets — never one
-      // clean oval — with foam only in short broken arcs and dots,
-      // so the root reads as water crashing and spreading across
-      // the stones.
-      for (const [ox, w2, hh, col] of [[-0.3, 0.2, 6, '#144a80'], [-0.12, 0.26, 7, '#1c6db4'], [0.08, 0.3, 7.5, '#155a9e'], [0.3, 0.24, 6.4, '#1c6db4'], [0.46, 0.16, 5.4, '#2f9be0'], [-0.42, 0.13, 5, '#1c6db4'], [0.18, 0.18, 5.6, '#2f9be0'], [-0.02, 0.16, 5, '#144a80']]) {
-        ctx.fillStyle = col; ctx.globalAlpha = 0.92;
-        ctx.beginPath(); ctx.ellipse(sw * ox, 0, sw * w2 / 2, hh, 0, 0, 6.29); ctx.fill();
-      }
-      ctx.globalAlpha = 1;
-      ctx.strokeStyle = 'rgba(240,252,255,0.8)'; ctx.lineWidth = 2;
-      for (const [ox, w2, hh, a0, a1] of [[-0.12, 0.26, 7, -0.5, 0.9], [0.08, 0.3, 7.5, 2.6, 3.9], [0.3, 0.24, 6.4, -0.3, 1.1], [-0.3, 0.2, 6, 2.8, 4.0]]) {
-        ctx.beginPath(); ctx.ellipse(sw * ox, 0, sw * w2 / 2, hh, 0, a0, a1); ctx.stroke();
-      }
-      ctx.fillStyle = 'rgba(240,252,255,0.9)';
-      for (const [ox, s] of [[-0.38, 3], [-0.2, 2.4], [0.02, 3.2], [0.22, 2.6], [0.4, 3], [0.52, 2.2], [-0.48, 2.2]]) {
-        ctx.beginPath(); ctx.arc(sw * ox, -2, s, 0, 6.29); ctx.fill();
-      }
-      // A splash crown where the front of the wave strikes the stones.
-      ctx.fillStyle = 'rgba(225,246,255,0.9)';
-      for (const [ox, hh, w2] of [[0.4, 15, 5], [0.46, 20, 6], [0.52, 12, 4.4]]) {
-        ctx.beginPath(); ctx.moveTo(sw * ox - w2, 0); ctx.lineTo(sw * ox, -hh); ctx.lineTo(sw * ox + w2, 0); ctx.closePath(); ctx.fill();
-      }
       // Surge ghosts: two fainter copies trailing behind the wave.
       for (const [back, al, sc] of [[36, 0.2, 0.94], [70, 0.1, 0.88]]) {
         ctx.globalAlpha = al;
@@ -537,6 +514,22 @@ function drawProjectiles(ctx, world) {
       }
       ctx.globalAlpha = 1;
       ctx.drawImage(ART.wave, -sw / 2, -sh, sw, sh);
+      // Foam and water at the root, overlapping the wave's base and
+      // the stone surface: irregular white clusters where the water
+      // crashes onto the slabs, and thin runnels running forward
+      // across the stone. No flat band anywhere.
+      ctx.fillStyle = 'rgba(240,252,255,0.92)';
+      for (const [ox, oy, s] of [[-0.4, -6, 7], [-0.3, -9, 9], [-0.18, -5, 6], [-0.08, -10, 8], [0.04, -6, 7], [0.16, -9, 9], [0.28, -5, 6], [0.38, -8, 7.4], [0.47, -5, 5]]) {
+        // Each cluster is three overlapping blobs, so the foam reads
+        // as churned water, never as a row of separate dots.
+        ctx.beginPath(); ctx.arc(sw * ox, oy, s, 0, 6.29); ctx.fill();
+        ctx.beginPath(); ctx.arc(sw * ox - s * 0.75, oy + s * 0.3, s * 0.62, 0, 6.29); ctx.fill();
+        ctx.beginPath(); ctx.arc(sw * ox + s * 0.8, oy + s * 0.22, s * 0.55, 0, 6.29); ctx.fill();
+      }
+      ctx.fillStyle = 'rgba(200,235,255,0.5)';
+      for (const [ox, oy, w2] of [[0.3, 7, 44], [0.48, 11, 30], [-0.24, 8, 34], [0.12, 13, 22]]) {
+        ctx.beginPath(); ctx.ellipse(sw * ox, oy, w2, 3.2, 0, 0, 6.29); ctx.fill();
+      }
       // Speed streaks running with the surge, ahead and behind.
       ctx.strokeStyle = 'rgba(225,250,255,0.5)'; ctx.lineCap = 'round';
       for (const [sy, sx, len, lw] of [[0.3, -0.66, 84, 5], [0.52, -0.72, 104, 6], [0.72, -0.6, 70, 4.4], [0.4, 0.4, 58, 4.4], [0.62, 0.46, 46, 3.8]]) {

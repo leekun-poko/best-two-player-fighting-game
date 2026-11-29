@@ -6,7 +6,7 @@
 export const STAGE = {
   width: 1280,
   height: 720,
-  floorY: 618,
+  floorY: 664,
   leftWall: 56,
   rightWall: 1224,
 };
