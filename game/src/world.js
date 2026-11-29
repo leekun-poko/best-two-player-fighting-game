@@ -118,7 +118,7 @@ function stepFighter(world, f, foe, input, dt, audio) {
   if (f.y >= 0) {
     f.y = 0; f.vy = 0; f.onGround = true;
     if (wasAirborne && fallSpeed > 480) { // a landing kicks up shrine dust
-      for (let i = 0; i < 6; i++) world.particles.push({ x: f.x + (world.rng() - 0.5) * f.def.width * 1.3, y: STAGE.floorY - 5, vx: (world.rng() - 0.5) * 190, vy: -30 - world.rng() * 70, life: 0.34 + world.rng() * 0.22, max: 0.55, size: 5.5 + world.rng() * 3.5, colour: '#cbb59a' });
+      for (let i = 0; i < 7; i++) world.particles.push({ x: f.x + (world.rng() - 0.5) * f.def.width * 1.35, y: STAGE.floorY - 6, vx: (world.rng() - 0.5) * 260, vy: -40 - world.rng() * 90, life: 0.55 + world.rng() * 0.3, max: 0.85, size: 7 + world.rng() * 4.5, colour: '#d8c2a2' });
     }
   } else f.onGround = false;
   f.x = Math.max(STAGE.leftWall + f.def.width / 2, Math.min(STAGE.rightWall - f.def.width / 2, f.x));

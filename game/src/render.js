@@ -148,10 +148,15 @@ function drawFighter(ctx, f) {
     wind = t < a.startup ? -0.55 : a.isLive || t < a.startup + (a.activeWindow || 0.1) + 0.06 ? 1 : 0.35;
     attacking = true;
   }
-  const lean = f.state === 'walk' ? Math.sin(f.walkPhase) * 6 : attacking ? dir * wind * 14 : f.state === 'hit' ? -dir * 10 : 0;
+  const lean = f.state === 'walk' ? Math.sin(f.walkPhase) * 6 : attacking ? dir * wind * 30 : f.state === 'hit' ? -dir * 17 : 0;
+  // A strike carries the whole body with it: at the live moment the
+  // fighter lunges toward the foe and dips into the blow, instead of
+  // swinging from a straight standing pose.
+  const lunge = attacking ? dir * Math.max(0, wind) * 22 : 0;
+  const dip = attacking ? Math.max(0, wind) * h * 0.022 : 0;
   const swing = f.state === 'walk' ? Math.sin(f.walkPhase) * 20 : 8;
-  if (f.def.id === 'akae') drawAkae(ctx, f, { cx, groundY, h, dir, lean, swing, wind, attacking, flash });
-  else drawGoro(ctx, f, { cx, groundY, h, dir, lean, swing, wind, attacking, flash });
+  if (f.def.id === 'akae') drawAkae(ctx, f, { cx: cx + lunge, groundY: groundY + dip, h, dir, lean, swing, wind, attacking, flash });
+  else drawGoro(ctx, f, { cx: cx + lunge, groundY: groundY + dip, h, dir, lean, swing, wind, attacking, flash });
   if (f.blocking) { ctx.strokeStyle = 'rgba(140,220,255,0.95)'; ctx.lineWidth = 7; ctx.beginPath(); ctx.arc(cx + dir * f.def.width * 0.75, groundY - h * 0.52, h * 0.3, -1.2, 1.2); ctx.stroke(); }
 }
 
@@ -226,7 +231,7 @@ function drawAkae(ctx, f, P) {
   if (!flash) { ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.beginPath(); ctx.arc(cx + lean + dir * h * 0.045, headY, 1.8, 0, 6.29); ctx.fill(); ctx.beginPath(); ctx.arc(cx + lean + dir * h * 0.085, headY, 1.8, 0, 6.29); ctx.fill(); } // eye highlights
   // Arms and katana.
   let handX = shX + dir * h * 0.16, handY = shY + h * 0.13;
-  if (attacking) { handX = shX + dir * (h * 0.14 + wind * f.attack.range * 0.55); handY = shY + (f.attack.kind === 'heavy' ? -wind * h * 0.06 : h * 0.05); }
+  if (attacking) { handX = shX + dir * (h * 0.14 + wind * f.attack.range * 0.55); handY = shY + (f.attack.kind === 'heavy' ? wind * h * 0.075 : h * 0.05); }
   else if (f.blocking) { handX = shX + dir * h * 0.13; handY = shY + 2; }
   else if (f.state === 'hit') { handX = shX - dir * h * 0.1; handY = shY + h * 0.15; }
   // Wide white sleeve flaring at the shoulder of the sword arm.
@@ -317,7 +322,7 @@ function drawGoro(ctx, f, P) {
   ctx.strokeStyle = '#5e130d'; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.moveTo(cx + lean - h * 0.045, headY + h * 0.052); ctx.lineTo(cx + lean + h * 0.045, headY + h * 0.052); ctx.stroke();
   // Arms: thick, with shoulder and bicep bulges; both hands on the club.
   let handX = shX + dir * W * 0.55, handY = shY + h * 0.14;
-  if (attacking) { handX = shX + dir * (W * 0.4 + wind * f.attack.range * 0.5); handY = shY + (f.attack.kind === 'heavy' ? -wind * h * 0.08 : h * 0.04); }
+  if (attacking) { handX = shX + dir * (W * 0.4 + wind * f.attack.range * 0.5); handY = shY + (f.attack.kind === 'heavy' ? wind * h * 0.11 : h * 0.04); }
   else if (f.blocking) { handX = shX + dir * W * 0.42; handY = shY + 2; }
   else if (f.state === 'hit') { handX = shX - dir * W * 0.3; handY = shY + h * 0.16; }
   limb(ctx, shX + dir * W * 0.3, shY, handX, handY, h * 0.062, flash ? '#fff' : c.skin);
@@ -383,7 +388,10 @@ function drawProjectiles(ctx, world) {
     // water rearing up with a curling crest, foam, spray thrown ahead
     // of it, and flow lines that show which way it is travelling.
     const dir = pr.vx >= 0 ? 1 : -1;
-    const base = STAGE.floorY, H = 168, Wd = 156;
+    const base = STAGE.floorY, Wd = 156;
+    // The crest breathes as it travels, so the wave churns instead of
+    // sliding as one frozen shape.
+    const H = 168 * (1 + 0.035 * Math.sin(world.time * 9 + pr.x * 0.045));
     const bx = pr.x - dir * Wd * 0.5;   // trailing edge
     const fx = pr.x + dir * Wd * 0.5;   // leading face at the base
     const lipX = pr.x + dir * Wd * 0.78; // the crest lip, thrown forward
