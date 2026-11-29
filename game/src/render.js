@@ -19,6 +19,9 @@ if (typeof Image !== 'undefined') {
   const load = (src) => { const im = new Image(); im.src = src; return im; };
   ART.stage = load('assets/stage.jpg');
   for (const id of ['akae', 'goro']) for (const pose of ['idle', 'strike', 'hit', 'ko']) ART[id][pose] = load(`assets/${id}-${pose}.png`);
+  ART.wave = load('assets/wave.png');
+  ART.faceAkae = load('assets/face-akae.png');
+  ART.faceGoro = load('assets/face-goro.png');
 }
 const artReady = (im) => !!(im && im.complete && im.naturalWidth > 0);
 const ART_FACES = { akae: 1, goro: -1 }; // the way each sprite was painted facing
@@ -410,19 +413,41 @@ function drawFace(ctx, f, ex, ey, s, dir) {
 function drawSlash(ctx, shX, shY, f, dir) {
   const a = f.attack, heavy = a.kind !== 'light';
   const base = f.def.id === 'akae' ? '190,240,255' : '255,190,90';
+  const a0 = dir > 0 ? -0.95 : 2.15, a1 = dir > 0 ? 0.75 : 3.9;
   ctx.lineCap = 'round';
+  // A soft glow pass underneath everything.
   ctx.save();
-  ctx.shadowColor = `rgba(${base},0.85)`; ctx.shadowBlur = heavy ? 22 : 13; // the swing glows
-  for (const [scale, width, alpha] of [[0.86, heavy ? 30 : 18, 0.4], [0.95, heavy ? 15 : 9, 0.7], [1.02, 5, 0.95]]) {
-    ctx.strokeStyle = `rgba(${base},${alpha})`; ctx.lineWidth = width;
-    ctx.beginPath(); ctx.arc(shX, shY, a.range * scale, dir > 0 ? -0.95 : 2.15, dir > 0 ? 0.75 : 3.9); ctx.stroke();
-  }
+  ctx.shadowColor = `rgba(${base},0.85)`; ctx.shadowBlur = heavy ? 22 : 13;
+  ctx.strokeStyle = `rgba(${base},0.4)`; ctx.lineWidth = heavy ? 30 : 18;
+  ctx.beginPath(); ctx.arc(shX, shY, a.range * 0.9, a0, a1); ctx.stroke();
   ctx.restore();
-  // A white-hot core down the middle of the arc.
-  ctx.strokeStyle = 'rgba(255,255,255,0.95)'; ctx.lineWidth = heavy ? 3.4 : 2.4;
-  ctx.beginPath(); ctx.arc(shX, shY, a.range * 0.98, dir > 0 ? -0.9 : 2.2, dir > 0 ? 0.7 : 3.85); ctx.stroke();
-  ctx.strokeStyle = `rgba(255,255,255,${heavy ? 0.8 : 0.55})`; ctx.lineWidth = 2.5;
-  for (const off of [-14, 0, 14]) { ctx.beginPath(); ctx.arc(shX, shY + off, a.range * 1.08, dir > 0 ? -0.7 : 2.4, dir > 0 ? 0.5 : 3.65); ctx.stroke(); }
+  // The swing itself is a filled, tapered crescent with a painterly
+  // gradient — colour at the rim, white heat at the core — instead of
+  // flat stroked lines, so it sits with the painted art.
+  const R = a.range * 1.04, thick = heavy ? 36 : 22;
+  const grad = ctx.createRadialGradient(shX, shY, R - thick, shX, shY, R);
+  grad.addColorStop(0, `rgba(${base},0)`);
+  grad.addColorStop(0.45, `rgba(${base},0.5)`);
+  grad.addColorStop(0.8, 'rgba(255,255,255,0.85)');
+  grad.addColorStop(1, `rgba(${base},0.25)`);
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.arc(shX, shY, R, a0, a1);
+  ctx.arc(shX, shY, R - thick, a1, a0, true);
+  ctx.closePath(); ctx.fill();
+  // A ragged bright edge along the rim: short dashes at fixed angles,
+  // so the crescent's edge feels brushed rather than machined.
+  ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = 2.4;
+  for (const t of [0.06, 0.22, 0.4, 0.58, 0.76, 0.92]) {
+    const ang = a0 + (a1 - a0) * t;
+    ctx.beginPath(); ctx.arc(shX, shY, R - 2, ang, ang + 0.09); ctx.stroke();
+  }
+  // Spray flecks thrown off the swing at fixed spots along the arc.
+  ctx.fillStyle = `rgba(${base},0.85)`;
+  for (const [t, rr2, s] of [[0.15, 1.12, 3.4], [0.38, 1.2, 2.6], [0.55, 1.1, 4], [0.72, 1.22, 2.8], [0.88, 1.13, 3.2]]) {
+    const ang = a0 + (a1 - a0) * t;
+    ctx.beginPath(); ctx.arc(shX + Math.cos(ang) * a.range * rr2, shY + Math.sin(ang) * a.range * rr2, s, 0, 6.29); ctx.fill();
+  }
   if (a.kind === 'special') {
     ctx.strokeStyle = 'rgba(255,255,255,0.95)'; ctx.lineWidth = 7;
     ctx.beginPath(); ctx.arc(shX, shY, a.range * 1.12, dir > 0 ? -1.1 : 2.0, dir > 0 ? 0.9 : 4.05); ctx.stroke();
@@ -439,6 +464,18 @@ function drawProjectiles(ctx, world) {
     // The crest breathes as it travels, so the wave churns instead of
     // sliding as one frozen shape.
     const H = 168 * (1 + 0.035 * Math.sin(world.time * 9 + pr.x * 0.045));
+    // Painted wave sprite (the art-assets build): the wave as a piece
+    // of painted art, flipped to its travel direction. The vector
+    // wave below remains the fallback until the image has loaded.
+    if (artReady(ART.wave)) {
+      const sw = Wd * 1.5, sh = H * 1.12;
+      ctx.save();
+      ctx.translate(pr.x, base + 4);
+      if (dir < 0) ctx.scale(-1, 1);
+      ctx.drawImage(ART.wave, -sw / 2, -sh, sw, sh);
+      ctx.restore();
+      continue;
+    }
     const bx = pr.x - dir * Wd * 0.5;   // trailing edge
     const fx = pr.x + dir * Wd * 0.5;   // leading face at the base
     const lipX = pr.x + dir * Wd * 0.78; // the crest lip, thrown forward
@@ -533,6 +570,19 @@ function bar(ctx, x, y, w, frac, colour, flip) {
 // A small round portrait chip: each fighter's face in miniature, so
 // the HUD carries who is who at a glance, the way the big games do.
 function drawPortrait(ctx, f, cx, cy) {
+  // Painted face chip (the art-assets build): a crop of the fighter's
+  // own painted portrait, clipped to the same round chip. The drawn
+  // miniature below remains the fallback until the image has loaded.
+  const face = f.def.id === 'akae' ? ART.faceAkae : ART.faceGoro;
+  if (artReady(face)) {
+    ctx.save();
+    ctx.beginPath(); ctx.arc(cx, cy, 21, 0, 6.29); ctx.clip();
+    ctx.fillStyle = '#4a3550'; ctx.fillRect(cx - 21, cy - 21, 42, 42); // a dusk backdrop so the face never sits on black
+    ctx.drawImage(face, cx - 21, cy - 21, 42, 42);
+    ctx.restore();
+    ctx.strokeStyle = 'rgba(255,233,189,0.75)'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(cx, cy, 21, 0, 6.29); ctx.stroke();
+    return;
+  }
   ctx.save();
   ctx.beginPath(); ctx.arc(cx, cy, 21, 0, 6.29); ctx.clip();
   ctx.fillStyle = '#2a2138'; ctx.fillRect(cx - 21, cy - 21, 42, 42);
