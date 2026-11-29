@@ -167,9 +167,20 @@ function drawAkae(ctx, f, P) {
 function drawGoro(ctx, f, P) {
   const c = f.def.colours, { cx, groundY, h, dir, lean, swing, wind, attacking, flash } = P;
   const main = flash ? '#ffffff' : c.main, accent = flash ? '#ffe2c4' : c.accent;
-  const hipY = groundY - h * 0.46, chestY = groundY - h * 0.76, headY = groundY - h * 0.9;
+  const hipY = groundY - h * 0.46, chestY = groundY - h * 0.76, headY = groundY - h * 0.885;
   const shX = cx + lean, shY = chestY + h * 0.06;
   const W = f.def.width; // his half-width scale
+  // Neck and trapezius: a thick wedge of muscle running from under the
+  // mask down into both shoulders, so the head grows out of the torso.
+  ctx.fillStyle = flash ? '#fff' : c.skin;
+  ctx.beginPath();
+  ctx.moveTo(cx + lean - h * 0.045, headY + h * 0.04);
+  ctx.lineTo(cx + lean + h * 0.045, headY + h * 0.04);
+  ctx.lineTo(cx + lean + W * 0.52, chestY + h * 0.09);
+  ctx.lineTo(cx + lean - W * 0.52, chestY + h * 0.09);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = 'rgba(120,60,30,0.35)';
+  ctx.beginPath(); ctx.moveTo(cx + lean - h * 0.045, headY + h * 0.06); ctx.lineTo(cx + lean, headY + h * 0.13); ctx.lineTo(cx + lean + h * 0.045, headY + h * 0.06); ctx.lineTo(cx + lean, headY + h * 0.1); ctx.closePath(); ctx.fill(); // neck shadow under the jaw
   // Thick legs, wide stance, heavy sandals.
   limb(ctx, cx - W * 0.3, hipY, cx - W * 0.48 - swing * 0.3, groundY - 8, h * 0.095, c.dark);
   limb(ctx, cx + W * 0.3, hipY, cx + W * 0.5 + swing * 0.3, groundY - 8, h * 0.095, c.dark);
@@ -187,6 +198,22 @@ function drawGoro(ctx, f, P) {
   ctx.beginPath(); ctx.arc(cx + W * 0.24 + lean * 0.4, chestY + h * 0.1, W * 0.17, 0.5, 2.85); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(cx + lean * 0.4, chestY + h * 0.16); ctx.lineTo(cx + lean * 0.4, hipY - 6); ctx.stroke();
   ctx.fillStyle = main; rr(ctx, cx - W * 0.52 + lean * 0.4, chestY, W * 0.15, hipY - chestY + 16, 14); ctx.fill(); rr(ctx, cx + W * 0.37 + lean * 0.4, chestY, W * 0.15, hipY - chestY + 16, 14); ctx.fill(); // open vest sides
+  ctx.strokeStyle = '#e8b64c'; ctx.lineWidth = 3.5;
+  ctx.beginPath(); ctx.moveTo(cx - W * 0.37 + lean * 0.4, chestY + 6); ctx.lineTo(cx - W * 0.37 + lean * 0.4, hipY + 12); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx + W * 0.37 + lean * 0.4, chestY + 6); ctx.lineTo(cx + W * 0.37 + lean * 0.4, hipY + 12); ctx.stroke(); // vest trim
+  // Depth on the chest: a soft shadow down the far side, shade under
+  // the pecs, two abs lines, and a highlight down the near side.
+  ctx.fillStyle = 'rgba(120,60,30,0.28)';
+  ctx.beginPath();
+  ctx.moveTo(cx - dir * W * 0.1 + lean * 0.4, chestY + 8); ctx.lineTo(cx - dir * W * 0.44 + lean * 0.4, chestY + 10);
+  ctx.lineTo(cx - dir * W * 0.36 + lean * 0.4, hipY + 12); ctx.lineTo(cx - dir * W * 0.08 + lean * 0.4, hipY + 12);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(120,60,30,0.55)'; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.arc(cx - W * 0.24 + lean * 0.4, chestY + h * 0.115, W * 0.16, 0.4, 2.5); ctx.stroke();
+  ctx.beginPath(); ctx.arc(cx + W * 0.24 + lean * 0.4, chestY + h * 0.115, W * 0.16, 0.6, 2.75); ctx.stroke();
+  ctx.lineWidth = 3;
+  for (const ay of [0.19, 0.245]) { ctx.beginPath(); ctx.moveTo(cx - W * 0.13 + lean * 0.4, chestY + h * ay); ctx.quadraticCurveTo(cx + lean * 0.4, chestY + h * (ay + 0.018), cx + W * 0.13 + lean * 0.4, chestY + h * ay); ctx.stroke(); } // abs lines
+  ctx.fillStyle = 'rgba(255,235,200,0.35)'; ctx.fillRect(cx + dir * W * 0.3 + lean * 0.4, chestY + 12, 7, hipY - chestY - 8); // near-side highlight
   ctx.fillStyle = accent; ctx.fillRect(cx - W * 0.52 + lean * 0.4, hipY - 8, W * 1.04, 16); // thick belt
   ctx.fillStyle = '#c9a227'; rr(ctx, cx - 11 + lean * 0.4, hipY - 10, 22, 20, 4); ctx.fill(); // buckle
   // Head: wild black hair, red oni mask, horns, fangs, glaring eyes.
