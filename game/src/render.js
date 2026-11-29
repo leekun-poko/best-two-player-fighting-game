@@ -577,7 +577,7 @@ function drawPortrait(ctx, f, cx, cy) {
   if (artReady(face)) {
     ctx.save();
     ctx.beginPath(); ctx.arc(cx, cy, 21, 0, 6.29); ctx.clip();
-    ctx.fillStyle = '#4a3550'; ctx.fillRect(cx - 21, cy - 21, 42, 42); // a dusk backdrop so the face never sits on black
+    ctx.fillStyle = '#7a5570'; ctx.fillRect(cx - 21, cy - 21, 42, 42); // a light dusk backdrop so the face never sits on black
     ctx.drawImage(face, cx - 21, cy - 21, 42, 42);
     ctx.restore();
     ctx.strokeStyle = 'rgba(255,233,189,0.75)'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(cx, cy, 21, 0, 6.29); ctx.stroke();
