@@ -31,13 +31,15 @@ function drawSpriteFighter(ctx, f, spr, poseName, P) {
   ctx.save();
   if (flash) ctx.filter = 'brightness(2.4) saturate(0.25)';
   if (poseName === 'ko') {
-    const sw = h * 1.3, sh = sw * spr.naturalHeight / spr.naturalWidth;
-    ctx.translate(f.x, groundY + 12);
+    const sw = h * 1.3, sh = sw * spr.naturalHeight / spr.naturalWidth * 0.94;
+    ctx.translate(f.x, groundY + 18);
     if (dir < 0) ctx.scale(-1, 1);
-    // A wide contact shadow the full length of the fallen body, so
-    // it lies on the stones instead of hovering over them.
-    ctx.fillStyle = 'rgba(10,5,15,0.45)';
-    ctx.beginPath(); ctx.ellipse(0, 2, sw * 0.48, 11, 0, 0, 6.29); ctx.fill();
+    // Contact shadows on the stone surface directly under the
+    // torso mass and under the legs, so the body rests on the
+    // floor line instead of hovering over it.
+    ctx.fillStyle = 'rgba(10,5,15,0.55)';
+    ctx.beginPath(); ctx.ellipse(-sw * 0.06, -2, sw * 0.3, 7.5, 0, 0, 6.29); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(-sw * 0.36, -2, sw * 0.17, 6.5, 0, 0, 6.29); ctx.fill();
     ctx.drawImage(spr, -sw / 2, -sh, sw, sh);
   } else {
     const bob = f.state === 'walk' ? Math.sin(f.walkPhase) * 3 : 0;
@@ -492,62 +494,59 @@ function drawProjectiles(ctx, world) {
     // The crest breathes as it travels, so the wave churns instead of
     // sliding as one frozen shape.
     const H = 168 * (1 + 0.035 * Math.sin(world.time * 9 + pr.x * 0.045));
-    // Painted wave sprite (the art-assets build), dressed as an
-    // attack: trailing surge ghosts behind it, speed streaks, a
-    // glowing core in its face, and a burst of spray and foam off
-    // its leading edge — so it reads as a technique rushing at the
-    // opponent, not scenery standing in the stage. The vector wave
-    // below remains the fallback until the image has loaded.
+    // Painted wave sprite (the art-assets build): a towering wave
+    // made as a special-move asset — taller than the fighters, with
+    // a glowing core in its barrel and spray bursting off it. It is
+    // grounded by water spreading across the stones at its root,
+    // and trailed by surge ghosts and speed streaks so it reads as
+    // an attack rushing at the opponent. The vector wave below
+    // remains the fallback until the image has loaded.
     if (artReady(ART.wave)) {
-      const sw = Wd * 1.5, sh = H * 1.12;
+      const sh = 298 * (1 + 0.03 * Math.sin(world.time * 9 + pr.x * 0.045));
+      const sw = sh * (ART.wave.naturalWidth / ART.wave.naturalHeight);
       ctx.save();
-      ctx.translate(pr.x, base + 10);
+      ctx.translate(pr.x, base + 12);
       if (dir < 0) ctx.scale(-1, 1);
-      // Grounding: a wet contact patch under the wave, and foam
-      // bursting where its root meets the stones, so the wave rises
-      // out of the ground instead of floating above it.
-      ctx.fillStyle = 'rgba(8,20,40,0.35)';
-      ctx.beginPath(); ctx.ellipse(0, 0, sw * 0.52, 9, 0, 0, 6.29); ctx.fill();
-      ctx.fillStyle = 'rgba(238,250,255,0.85)';
-      for (const [ox, w2, hh] of [[-0.34, 40, 8], [-0.2, 30, 6.4], [-0.44, 26, 6], [0.1, 34, 6], [0.3, 26, 5.4]]) {
-        ctx.beginPath(); ctx.ellipse(sw * ox, -2, w2, hh, 0, 0, 6.29); ctx.fill();
+      // Water spreading over the stone floor at the wave's root:
+      // many small broken sheets at staggered offsets — never one
+      // clean oval — with foam only in short broken arcs and dots,
+      // so the root reads as water crashing and spreading across
+      // the stones.
+      for (const [ox, w2, hh, col] of [[-0.3, 0.2, 6, '#144a80'], [-0.12, 0.26, 7, '#1c6db4'], [0.08, 0.3, 7.5, '#155a9e'], [0.3, 0.24, 6.4, '#1c6db4'], [0.46, 0.16, 5.4, '#2f9be0'], [-0.42, 0.13, 5, '#1c6db4'], [0.18, 0.18, 5.6, '#2f9be0'], [-0.02, 0.16, 5, '#144a80']]) {
+        ctx.fillStyle = col; ctx.globalAlpha = 0.92;
+        ctx.beginPath(); ctx.ellipse(sw * ox, 0, sw * w2 / 2, hh, 0, 0, 6.29); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = 'rgba(240,252,255,0.8)'; ctx.lineWidth = 2;
+      for (const [ox, w2, hh, a0, a1] of [[-0.12, 0.26, 7, -0.5, 0.9], [0.08, 0.3, 7.5, 2.6, 3.9], [0.3, 0.24, 6.4, -0.3, 1.1], [-0.3, 0.2, 6, 2.8, 4.0]]) {
+        ctx.beginPath(); ctx.ellipse(sw * ox, 0, sw * w2 / 2, hh, 0, a0, a1); ctx.stroke();
       }
       ctx.fillStyle = 'rgba(240,252,255,0.9)';
-      for (const [ox, oy, s] of [[-0.36, 0.1, 4], [-0.28, 0.16, 3.2], [-0.42, 0.06, 3], [-0.18, 0.12, 2.8]]) {
-        ctx.beginPath(); ctx.arc(sw * ox, -sh * oy, s, 0, 6.29); ctx.fill();
+      for (const [ox, s] of [[-0.38, 3], [-0.2, 2.4], [0.02, 3.2], [0.22, 2.6], [0.4, 3], [0.52, 2.2], [-0.48, 2.2]]) {
+        ctx.beginPath(); ctx.arc(sw * ox, -2, s, 0, 6.29); ctx.fill();
+      }
+      // A splash crown where the front of the wave strikes the stones.
+      ctx.fillStyle = 'rgba(225,246,255,0.9)';
+      for (const [ox, hh, w2] of [[0.4, 15, 5], [0.46, 20, 6], [0.52, 12, 4.4]]) {
+        ctx.beginPath(); ctx.moveTo(sw * ox - w2, 0); ctx.lineTo(sw * ox, -hh); ctx.lineTo(sw * ox + w2, 0); ctx.closePath(); ctx.fill();
       }
       // Surge ghosts: two fainter copies trailing behind the wave.
-      for (const [back, al, sc] of [[30, 0.22, 0.94], [58, 0.11, 0.88]]) {
+      for (const [back, al, sc] of [[36, 0.2, 0.94], [70, 0.1, 0.88]]) {
         ctx.globalAlpha = al;
         ctx.drawImage(ART.wave, -sw / 2 - back, -sh * sc, sw * sc, sh * sc);
       }
       ctx.globalAlpha = 1;
       ctx.drawImage(ART.wave, -sw / 2, -sh, sw, sh);
-      // A glowing core inside the wave's face.
-      ctx.globalCompositeOperation = 'lighter';
-      const core = ctx.createRadialGradient(sw * 0.12, -sh * 0.42, 6, sw * 0.12, -sh * 0.42, sh * 0.52);
-      core.addColorStop(0, 'rgba(190,240,255,0.5)'); core.addColorStop(1, 'rgba(120,200,255,0)');
-      ctx.fillStyle = core; ctx.fillRect(-sw / 2, -sh, sw, sh);
-      ctx.globalCompositeOperation = 'source-over';
       // Speed streaks running with the surge, ahead and behind.
-      ctx.strokeStyle = 'rgba(225,250,255,0.55)'; ctx.lineCap = 'round';
-      for (const [sy, sx, len, lw] of [[0.24, -0.62, 74, 5], [0.42, -0.7, 96, 6], [0.6, -0.58, 64, 4.4], [0.34, 0.34, 54, 4.4], [0.52, 0.42, 44, 3.8]]) {
+      ctx.strokeStyle = 'rgba(225,250,255,0.5)'; ctx.lineCap = 'round';
+      for (const [sy, sx, len, lw] of [[0.3, -0.66, 84, 5], [0.52, -0.72, 104, 6], [0.72, -0.6, 70, 4.4], [0.4, 0.4, 58, 4.4], [0.62, 0.46, 46, 3.8]]) {
         ctx.lineWidth = lw;
         ctx.beginPath(); ctx.moveTo(sw * sx, -sh * sy); ctx.lineTo(sw * sx + len, -sh * sy - 3); ctx.stroke();
       }
-      // Spray bursting off the leading edge and crest.
+      // Extra spray bursting off the crest and the front lip.
       ctx.fillStyle = 'rgba(240,252,255,0.95)';
-      for (const [ox, oy, s] of [[0.34, 0.86, 5], [0.44, 0.94, 6.4], [0.52, 0.8, 4.4], [0.4, 0.68, 3.6], [0.56, 0.62, 4.8], [0.48, 0.5, 3.2], [0.6, 0.42, 3.8], [0.3, 0.97, 4.2], [0.62, 0.9, 3.4], [0.68, 0.7, 3]]) {
+      for (const [ox, oy, s] of [[0.3, 0.92, 5], [0.42, 0.99, 6.4], [0.52, 0.86, 4.4], [0.58, 0.66, 4.8], [0.64, 0.48, 3.8], [0.22, 1.0, 4.2], [0.68, 0.82, 3.4]]) {
         ctx.beginPath(); ctx.arc(sw * ox, -sh * oy, s, 0, 6.29); ctx.fill();
-      }
-      ctx.strokeStyle = 'rgba(240,252,255,0.8)'; ctx.lineWidth = 2.6;
-      for (const [ox, oy, ex, ey] of [[0.46, 0.9, 0.62, 1.02], [0.55, 0.72, 0.7, 0.8], [0.5, 0.55, 0.66, 0.6]]) {
-        ctx.beginPath(); ctx.moveTo(sw * ox, -sh * oy); ctx.lineTo(sw * ex, -sh * ey); ctx.stroke();
-      }
-      // Foam rushing along the ground ahead of the wave.
-      ctx.fillStyle = 'rgba(235,250,255,0.75)';
-      for (const [ox, w2] of [[0.42, 34], [0.58, 46], [0.74, 30]]) {
-        ctx.beginPath(); ctx.ellipse(sw * ox, -3, w2, 5.4, 0, 0, 6.29); ctx.fill();
       }
       ctx.restore();
       continue;
