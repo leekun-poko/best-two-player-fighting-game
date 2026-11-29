@@ -560,11 +560,31 @@ function drawProjectiles(ctx, world) {
 }
 
 function bar(ctx, x, y, w, frac, colour, flip) {
-  ctx.fillStyle = 'rgba(8,6,16,0.82)'; rr(ctx, x - 4, y - 4, w + 8, 30, 8); ctx.fill();
+  // A wooden frame with bamboo-node ticks, so the meters belong to
+  // the shrine's world instead of floating as flat UI. The fill keeps
+  // its plain readable colour, with a brush-cut leading edge and
+  // faint brush streaks laid over it.
+  ctx.fillStyle = '#4a2f1d'; rr(ctx, x - 7, y - 7, w + 14, 36, 9); ctx.fill();
+  ctx.fillStyle = 'rgba(214,164,105,0.85)'; ctx.fillRect(x - 7, y - 7, w + 14, 3);
+  ctx.fillStyle = '#241a12'; rr(ctx, x - 3, y - 3, w + 6, 28, 6); ctx.fill();
+  ctx.strokeStyle = 'rgba(0,0,0,0.45)'; ctx.lineWidth = 2;
+  for (let nx = x + 74; nx < x + w - 10; nx += 78) { ctx.beginPath(); ctx.moveTo(nx, y - 6); ctx.lineTo(nx, y + 28); ctx.stroke(); }
   ctx.fillStyle = '#3d3549'; rr(ctx, x, y, w, 22, 5); ctx.fill();
   const fw = Math.max(0, w * frac);
-  ctx.fillStyle = colour; if (flip) rr(ctx, x + w - fw, y, fw, 22, 5); else rr(ctx, x, y, fw, 22, 5); ctx.fill();
-  ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(flip ? x + w - fw : x, y + 3, fw, 6);
+  if (fw > 2) {
+    const fx = flip ? x + w - fw : x;
+    ctx.fillStyle = colour;
+    rr(ctx, fx, y, fw, 22, 5); ctx.fill();
+    // The brush-cut tip: a triangle of the same colour over the
+    // leading edge, so the fill ends like a brush stroke lifting off.
+    ctx.beginPath();
+    if (flip) { ctx.moveTo(fx + 1, y + 2); ctx.lineTo(fx + 11, y + 11); ctx.lineTo(fx + 1, y + 20); }
+    else { ctx.moveTo(fx + fw - 1, y + 2); ctx.lineTo(fx + fw - 11, y + 11); ctx.lineTo(fx + fw - 1, y + 20); }
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(fx, y + 3, fw, 6);
+    ctx.strokeStyle = 'rgba(0,0,0,0.16)'; ctx.lineWidth = 2.4;
+    for (const t of [0.22, 0.47, 0.71]) { const sx = fx + fw * t; ctx.beginPath(); ctx.moveTo(sx, y + 14); ctx.lineTo(sx + fw * 0.1, y + 13); ctx.stroke(); }
+  }
 }
 
 // A small round portrait chip: each fighter's face in miniature, so
@@ -630,9 +650,29 @@ function drawHUD(ctx, world) {
   for (const [f, x, flip] of [[a, 566, false], [b, 682, true]]) {
     for (let i = 0; i < ROUND.winsNeeded; i++) { ctx.beginPath(); ctx.arc(x + (flip ? -i * 30 : i * 30), 52, 10, 0, 6.29); ctx.fillStyle = i < f.wins ? '#ffd166' : 'rgba(255,255,255,0.25)'; ctx.fill(); }
   }
-  ctx.fillStyle = 'rgba(8,6,16,0.85)'; rr(ctx, 602, 76, 76, 52, 10); ctx.fill();
-  ctx.font = '900 36px system-ui, sans-serif'; ctx.fillStyle = '#fff'; ctx.textAlign = 'center';
-  ctx.fillText(String(Math.max(0, Math.ceil(world.timer))), 640, 103);
+  // The timer hangs on an ema — a wooden shrine plaque with a peaked
+  // top and a red cord — instead of a plain black box. The number
+  // keeps its size and contrast, so it still reads at a glance.
+  {
+    const wood = ctx.createLinearGradient(0, 62, 0, 132);
+    wood.addColorStop(0, '#b07c3f'); wood.addColorStop(1, '#7c4f22');
+    ctx.fillStyle = wood;
+    ctx.beginPath();
+    ctx.moveTo(640, 60); ctx.lineTo(688, 84); ctx.lineTo(688, 122); ctx.quadraticCurveTo(688, 132, 678, 132);
+    ctx.lineTo(602, 132); ctx.quadraticCurveTo(592, 132, 592, 122); ctx.lineTo(592, 84); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#5d3a1a'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.strokeStyle = 'rgba(93,58,26,0.5)'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(600, 100); ctx.lineTo(680, 98); ctx.moveTo(600, 116); ctx.lineTo(680, 118); ctx.stroke();
+    ctx.strokeStyle = '#d23b47'; ctx.lineWidth = 3.4;
+    ctx.beginPath(); ctx.moveTo(640, 52); ctx.lineTo(628, 66); ctx.moveTo(640, 52); ctx.lineTo(652, 66); ctx.stroke();
+    ctx.fillStyle = '#5d3a1a';
+    ctx.beginPath(); ctx.arc(606, 88, 3, 0, 6.29); ctx.fill();
+    ctx.beginPath(); ctx.arc(674, 88, 3, 0, 6.29); ctx.fill();
+  }
+  ctx.font = '900 36px system-ui, sans-serif'; ctx.fillStyle = '#fff6da'; ctx.textAlign = 'center';
+  ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(70,40,12,0.85)';
+  const timerText = String(Math.max(0, Math.ceil(world.timer)));
+  ctx.strokeText(timerText, 640, 106); ctx.fillText(timerText, 640, 106);
   ctx.font = '800 19px system-ui, sans-serif'; ctx.fillStyle = '#ffe9bd';
   ctx.fillText('ROUND ' + world.roundNumber, 640, 152);
   if (world.lastHit) { ctx.globalAlpha = Math.min(1, world.lastHit.life * 2); ctx.font = '900 25px system-ui, sans-serif'; ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(10,4,14,0.8)'; const hitText = (world.lastHit.blocked ? 'BLOCKED · ' : '') + world.lastHit.text + '!'; ctx.strokeText(hitText, world.lastHit.x, world.lastHit.y); ctx.fillStyle = world.lastHit.blocked ? '#9adcff' : '#ffd166'; ctx.fillText(hitText, world.lastHit.x, world.lastHit.y); ctx.globalAlpha = 1; }
